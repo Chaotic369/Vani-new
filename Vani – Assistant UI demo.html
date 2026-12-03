@@ -98,6 +98,14 @@ nav{border-top:0}
 #mksend{background:#0f6a56;color:#fff;border-radius:50%;width:38px;height:38px;display:grid;place-items:center}
 #mkback{display:inline-flex;padding:6px 10px 6px 0;cursor:pointer}
 .rv{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:10px;padding:8px 10px}
+/* geometric orb + interactive grid background */
+#orb{position:relative;width:150px;height:150px;background:transparent;box-shadow:none;color:var(--red)}
+#orb .geo{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--red);stroke-width:.6;opacity:.65;pointer-events:none}
+#orb i{position:relative;width:62px;height:62px;border-radius:50%;background:var(--bg);justify-content:center;box-shadow:0 0 0 1px var(--red)}
+#orb i svg.i{width:30px;height:30px}
+#orb:active .geo,#orb.live .geo{opacity:1;stroke-width:.9;filter:drop-shadow(0 0 5px var(--red))}
+#bgfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+#st,main,nav{position:relative;z-index:1}
 </style></head><body>
 <div id="ph">
 <div id="st"><span id="clk">9:41</span><span class="row" style="gap:4px"><i data-ic="mic"></i> Vani listening</span></div>
@@ -158,7 +166,7 @@ nav{border-top:0}
       <div class="mut" id="mh">Free tier · stable · most daily requests (about 500/day). Best default.</div></div>
   <div class="card"><h3>Wake word</h3><input class="f" value="vani"><div class="row"><span class="sp">Sensitivity</span><span class="mut">High</span></div><input type="range" style="width:100%;accent-color:var(--pr)" value="70"></div>
   <div class="card"><h3>Silence before action</h3><div class="row"><span class="sp">Wait after you stop speaking</span><span class="mut" id="silv">1.5 s</span></div><input type="range" aria-label="Silence before action in seconds" style="width:100%;accent-color:var(--pr)" min="0.5" max="10" step="0.1" value="1.5" oninput="setSil(this.value)"><div class="mut">Keep speaking before the time ends and the timer restarts.</div></div>
-    <div class="card"><h3>Triggers</h3>
+  <div class="card"><h3>Triggers</h3>
    <div class="row"><span class="sp">Wake word “Vani”</span><button class="sw on" onclick="this.classList.toggle('on')"></button></div>
    <div class="row"><span class="sp">Volume Down ×2</span><button class="sw on" onclick="this.classList.toggle('on')"></button></div>
    <div class="row"><span class="sp">Volume Up + Down</span><button class="sw" onclick="this.classList.toggle('on')"></button></div>
@@ -315,8 +323,7 @@ async function runCmd(i,k){if(busy)return;busy=1;tab('home');const c=CMDS[i],t0=
 $('orb').classList.add('live');$('wv').style.visibility='visible';$('logc').style.display='flex';$('steps').innerHTML='';$('said').textContent='';$('ms').textContent='';
 $('stat').textContent='Listening…';
 for(let n=1;n<=c.s.length;n+=2){$('said').textContent='“'+c.s.slice(0,n)+'”';await sl(18)}
-$('said').textContent='“'+c.s+'”';$('wv').style.visibility='hidden';
-if(k){$('wv').style.visibility='visible';await waitSilence();$('wv').style.visibility='hidden'}
+$('said').textContent='“'+c.s+'”';if(k)await waitSilence();$('wv').style.visibility='hidden';
 $('stat').textContent=c.local?'Matched saved config…':'Gemini understanding…';
 add(c.local?'Matched saved config · no AI used':'Gemini parsed intent');$('steps').insertAdjacentHTML('beforeend',`<pre>${c.j}</pre>`);await sl(c.local?150:700);mk(0);
 for(const s of c.st){const d=add(s);await sl(c.local?250:650);mk(d)}
@@ -367,4 +374,29 @@ function setSil(v){silMs=Number(v)*1000;$('silv').textContent=Number(v).toFixed(
 async function waitSilence(){hold=Date.now();let left=silMs;while(left>0){$('stat').textContent='Waiting '+(left/1000).toFixed(1)+'s of silence · tap mic to keep speaking';await sl(100);left=silMs-(Date.now()-hold)}hold=0}
 function saveKey(){const v=$('key').value.trim();$('ks').textContent='Testing '+$('mdl').value+'…';setTimeout(()=>{$('ks').textContent=v?'Connected (demo)':'Enter a key first';$('ks').style.color=v?'var(--grn)':''},700)}
 setInterval(()=>{const d=new Date();$('clk').textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')},3e4);
+(function(){
+const pt=(r,a)=>(50+r*Math.cos(a*Math.PI/180)).toFixed(2)+','+(50+r*Math.sin(a*Math.PI/180)).toFixed(2);
+const poly=(r,n,o)=>'<polygon points="'+Array.from({length:n},(_,i)=>pt(r,o+i*360/n)).join(' ')+'"/>';
+let g='<circle cx="50" cy="50" r="49"/>'+poly(49,12,0)+poly(49,6,0)+poly(49,6,30)+poly(37,12,15)+poly(37,6,15)+poly(27,6,0);
+for(let i=0;i<12;i++)g+='<path d="M'+pt(22,i*30)+' L'+pt(49,i*30)+'"/>';
+$('orb').insertAdjacentHTML('afterbegin','<svg class="geo" viewBox="0 0 100 100" aria-hidden="true">'+g+'</svg>');
+$('orb').setAttribute('aria-label','Talk to Vani');
+const ph=$('ph'),cv=document.createElement('canvas');cv.id='bgfx';cv.setAttribute('aria-hidden','true');ph.prepend(cv);
+const x=cv.getContext('2d'),G=28;let W=0,H=0,m=null,waves=[],raf=0;
+function size(){const d=window.devicePixelRatio||1;W=ph.clientWidth;H=ph.clientHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0);req()}
+function req(){if(!raf)raf=requestAnimationFrame(draw)}
+function warp(px,py){let X=px,Y=py,h=0;if(m){const dx=m.x-px,dy=m.y-py,k=Math.max(0,1-Math.hypot(dx,dy)/110);X+=dx*k*.3;Y+=dy*k*.3;h=k}
+for(const w of waves){const dx=px-w.x,dy=py-w.y,r=Math.hypot(dx,dy)||1,k=Math.max(0,1-Math.abs(r-w.r)/40)*w.a;X+=dx/r*k*10;Y+=dy/r*k*10;h=Math.max(h,k)}return [X,Y,h]}
+function seg(a,b,c){x.globalAlpha=.07+Math.max(a[2],b[2])*.55;x.strokeStyle=c;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()}
+function draw(){raf=0;const c=getComputedStyle(ph).getPropertyValue('--red').trim();waves.forEach(w=>{w.r+=7;w.a*=.965});waves=waves.filter(w=>w.a>.05);x.clearRect(0,0,W,H);x.lineWidth=.7;
+const P=[];for(let j=0;j<=Math.ceil(H/G);j++){P[j]=[];for(let i=0;i<=Math.ceil(W/G);i++)P[j][i]=warp(i*G,j*G)}
+P.forEach((row,j)=>row.forEach((p,i)=>{if(row[i+1])seg(p,row[i+1],c);if(P[j+1])seg(p,P[j+1][i],c)}));if(waves.length)req()}
+function at(e){const r=ph.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
+const off=()=>{m=null;req()};
+ph.addEventListener('pointermove',e=>{m=at(e);req()});
+ph.addEventListener('pointerdown',e=>{m=at(e);waves.push(Object.assign(at(e),{r:0,a:1}));req()});
+ph.addEventListener('pointerleave',off);ph.addEventListener('pointercancel',off);
+ph.addEventListener('pointerup',e=>{if(e.pointerType!='mouse')off()});
+window.addEventListener('resize',size);matchMedia('(prefers-color-scheme:light)').addEventListener('change',req);size();
+})();
 </script></body></html>
