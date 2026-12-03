@@ -170,6 +170,24 @@ button:focus-visible,input:focus-visible{filter:brightness(1.35)}
 .ddo svg{color:var(--red);visibility:hidden}
 .ddo[aria-selected=true]{background:rgba(236,59,70,.14)}
 .ddo[aria-selected=true] svg{visibility:visible}
+/* layout fixes */
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+.body,#msgs,#plist,#pad,#rv{overflow-x:hidden;overscroll-behavior:contain}
+.body>*{flex-shrink:0;min-width:0;max-width:100%}
+.sp,.f,.inp input{min-width:0}
+.ap,.card .row>.chip:not(.sp),.pi>.chip,.card .row>span:last-child:not(.sp):not(.mut){flex:none}
+#apps{padding-top:4px;gap:10px}
+#apps .card,#home .card{background:var(--sf)}
+#apps h3,#apps .mono,#plist .sp b,#plist .mono{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#plist .sp br{display:none}
+#apps .chip{max-width:100%}
+#apps .chip.sp{display:block;overflow:hidden;text-overflow:ellipsis}
+#apps .card>.row:first-child{gap:8px}
+#st svg.i{width:14px;height:14px}
+#toast{white-space:normal;width:max-content;max-width:90%;text-align:center}
+@media(max-width:430px){body{display:block}#ph{width:100%;max-width:none;height:100%}}
+#apps .mono,#plist .mono{white-space:normal;overflow-wrap:anywhere;line-height:16px}
 </style></head><body>
 <div id="ph">
 <div id="st"><span id="clk">9:41</span><span class="row" style="gap:4px"><i data-ic="mic"></i> Vani listening</span></div>
