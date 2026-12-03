@@ -384,21 +384,33 @@ for(let i=0;i<12;i++)g+='<path d="M'+pt(22,i*30)+' C'+pt(31,i*30+34)+' '+pt(40,i
 $('orb').insertAdjacentHTML('afterbegin','<svg class="geo" viewBox="0 0 100 100" aria-hidden="true">'+g+'</svg>');
 $('orb').setAttribute('aria-label','Talk to Vani');
 const ph=$('ph'),cv=document.createElement('canvas');cv.id='bgfx';cv.setAttribute('aria-hidden','true');ph.prepend(cv);
-const x=cv.getContext('2d'),G=28;let W=0,H=0,m=null,waves=[],raf=0;
-function size(){const d=window.devicePixelRatio||1;W=ph.clientWidth;H=ph.clientHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0);req()}
-function req(){if(!raf)raf=requestAnimationFrame(draw)}
-function warp(px,py){let X=px+Math.sin(py/62+px/150)*11,Y=py+Math.sin(px/54+py/170)*11,h=0;if(m){const dx=m.x-px,dy=m.y-py,k=Math.max(0,1-Math.hypot(dx,dy)/110);X+=dx*k*.3;Y+=dy*k*.3;h=k}
-for(const w of waves){const dx=px-w.x,dy=py-w.y,r=Math.hypot(dx,dy)||1,k=Math.max(0,1-Math.abs(r-w.r)/40)*w.a;X+=dx/r*k*10;Y+=dy/r*k*10;h=Math.max(h,k)}return [X,Y,h]}
-function curve(L,c){x.strokeStyle=c;for(let k=1;k<L.length-1;k++){const a=L[k-1],p=L[k],b=L[k+1];x.globalAlpha=.07+p[2]*.55;x.beginPath();x.moveTo((a[0]+p[0])/2,(a[1]+p[1])/2);x.quadraticCurveTo(p[0],p[1],(p[0]+b[0])/2,(p[1]+b[1])/2);x.stroke()}}
-function draw(){raf=0;const c=getComputedStyle(ph).getPropertyValue('--red').trim();waves.forEach(w=>{w.r+=7;w.a*=.965});waves=waves.filter(w=>w.a>.05);x.clearRect(0,0,W,H);x.lineWidth=.7;
+const x=cv.getContext('2d'),G=28,still=matchMedia('(prefers-reduced-motion:reduce)').matches;let W=0,H=0,T=null,waves=[],t=0,last=0,col='',spin=0,speed=1;const m={x:0,y:0,s:0};
+function color(){col=getComputedStyle(ph).getPropertyValue('--red').trim()}
+function size(){const d=window.devicePixelRatio||1;W=ph.clientWidth;H=ph.clientHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0);if(still)paint()}
+function warp(px,py){let X=px+Math.sin(py/62+px/150+t*.45)*11,Y=py+Math.sin(px/54+py/170+t*.35)*11,h=0;
+if(m.s>.01){const dx=m.x-px,dy=m.y-py,q=Math.max(0,1-Math.hypot(dx,dy)/130),k=q*q*(3-2*q)*m.s;X+=dx*k*.3;Y+=dy*k*.3;h=k}
+for(const w of waves){const dx=px-w.x,dy=py-w.y,r=Math.hypot(dx,dy)||1,q=Math.max(0,1-Math.abs(r-w.r)/70),k=q*q*(3-2*q)*w.a*Math.min(1,w.r/50);X+=dx/r*k*10;Y+=dy/r*k*10;h=Math.max(h,k)}return [X,Y,h]}
+function seg(L,k){const a=L[k-1],p=L[k],b=L[k+1];x.moveTo((a[0]+p[0])/2,(a[1]+p[1])/2);x.quadraticCurveTo(p[0],p[1],(p[0]+b[0])/2,(p[1]+b[1])/2)}
+function curve(L){x.globalAlpha=.08;x.beginPath();x.moveTo((L[0][0]+L[1][0])/2,(L[0][1]+L[1][1])/2);for(let k=1;k<L.length-1;k++){const p=L[k],b=L[k+1];x.quadraticCurveTo(p[0],p[1],(p[0]+b[0])/2,(p[1]+b[1])/2)}x.stroke();
+for(let k=1;k<L.length-1;k++)if(L[k][2]>.02){x.globalAlpha=L[k][2]*.45;x.beginPath();seg(L,k);x.stroke()}}
+function paint(){x.clearRect(0,0,W,H);x.lineWidth=.7;x.strokeStyle=col;
 const P=[];for(let j=0;j<=Math.ceil(H/G)+4;j++){P[j]=[];for(let i=0;i<=Math.ceil(W/G)+4;i++)P[j][i]=warp((i-2)*G,(j-2)*G)}
-P.forEach(row=>curve(row,c));P[0].forEach((_,i)=>curve(P.map(row=>row[i]),c));if(waves.length)req()}
+P.forEach(curve);P[0].forEach((_,i)=>curve(P.map(row=>row[i])))}
+const paths=$('orb').querySelectorAll('.geo path');
+function turn(){paths.forEach((p,i)=>p.setAttribute('transform','rotate('+(spin*(i<4?4:i<7?-6:2)).toFixed(3)+' 50 50)'))}
+function frame(now){const dt=Math.min(.05,(now-(last||now))/1000);last=now;t+=dt;
+speed+=(($('orb').classList.contains('live')?3:1)-speed)*Math.min(1,dt*2);spin+=dt*speed;
+const e=Math.min(1,dt*4);if(T){m.x+=(T.x-m.x)*e;m.y+=(T.y-m.y)*e}m.s+=((T?1:0)-m.s)*e;
+waves.forEach(w=>{w.r+=dt*130;w.a*=Math.exp(-dt/1.4)});waves=waves.filter(w=>w.a>.03);
+paint();turn();requestAnimationFrame(frame)}
 function at(e){const r=ph.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
-const off=()=>{m=null;req()};
-ph.addEventListener('pointermove',e=>{m=at(e);req()});
-ph.addEventListener('pointerdown',e=>{m=at(e);waves.push(Object.assign(at(e),{r:0,a:1}));req()});
+function aim(e){T=at(e);if(m.s<.05){m.x=T.x;m.y=T.y}}
+const off=()=>{T=null};
+ph.addEventListener('pointermove',e=>{if(!still)aim(e)});
+ph.addEventListener('pointerdown',e=>{if(still)return;aim(e);waves.push(Object.assign(at(e),{r:0,a:1}))});
 ph.addEventListener('pointerleave',off);ph.addEventListener('pointercancel',off);
 ph.addEventListener('pointerup',e=>{if(e.pointerType!='mouse')off()});
-window.addEventListener('resize',size);matchMedia('(prefers-color-scheme:light)').addEventListener('change',req);size();
+window.addEventListener('resize',size);matchMedia('(prefers-color-scheme:light)').addEventListener('change',()=>{color();if(still)paint()});
+color();size();if(!still)requestAnimationFrame(frame);
 })();
 </script></body></html>
