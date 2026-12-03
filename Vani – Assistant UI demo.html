@@ -124,7 +124,12 @@ pre{background:rgba(0,0,0,.35);color:#e8e8e8;border-radius:10px;padding:10px;ove
  <div class="bar"><h1>Settings</h1><p>Wake, triggers & permissions</p></div>
  <div class="body">
   <div class="card"><h3>Gemini API key</h3><input class="f" id="key" type="password" placeholder="Paste your key (AIza…)"><div class="row"><span class="mut sp" id="ks">Not connected</span><button class="chip p" onclick="saveKey()">Save & test</button></div>
-   <div class="row"><span class="sp">Model</span><span class="chip">gemini-2.5-flash</span></div></div>
+   <div class="row"><span class="sp">Model</span><select class="f" id="mdl" style="width:auto;background:var(--card);color:var(--on);border:0;outline:none" onchange="$('mh').textContent=MH[this.value]">
+       <option style="background:var(--sf)" value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite</option>
+       <option style="background:var(--sf)" value="gemini-3.8-flash">gemini-3.8-flash</option>
+       <option style="background:var(--sf)" value="gemini-3.6-flash">gemini-3.6-flash</option>
+       <option style="background:var(--sf)" value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option></select></div>
+      <div class="mut" id="mh">Free tier · stable · most daily requests (about 500/day). Best default.</div></div>
   <div class="card"><h3>Wake word</h3><input class="f" value="vani"><div class="row"><span class="sp">Sensitivity</span><span class="mut">High</span></div><input type="range" style="width:100%;accent-color:var(--pr)" value="70"></div>
   <div class="card"><h3>Triggers</h3>
    <div class="row"><span class="sp">Wake word “Vani”</span><button class="sw on" onclick="this.classList.toggle('on')"></button></div>
@@ -157,6 +162,7 @@ pre{background:rgba(0,0,0,.35);color:#e8e8e8;border-radius:10px;padding:10px;ove
 </div>
 <script>
 const $=id=>document.getElementById(id),sl=ms=>new Promise(r=>setTimeout(r,ms));
+const MH={'gemini-3.5-flash-lite':'Free tier · stable · most daily requests (about 500/day). Best default.','gemini-3.8-flash':'Free tier · newest Flash · smarter but low quota (about 20/day).','gemini-3.6-flash':'Free tier · Flash · low quota (about 20/day).','gemini-3.1-flash-lite':'Free tier · older Lite model · cheap and fast.'};
 const IC={mic:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
 wave:'<path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 11v2"/>',
 vol:'<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>',
@@ -229,6 +235,6 @@ const nm=L.includes('cache')?'Clear cache & relaunch':L.includes('like')?'Like l
 const cfg={package:pk,action:nm,steps:[{do:'launch'},{do:'tap',target:L.includes('cache')?'Settings › Clear cache':'Story ring'},{do:L.includes('cache')?'force_stop':'tap',target:'Like'},{do:'launch'}],trigger:'voice'};
 w.innerHTML='I built this config for <b>'+pk+'</b>:';w.insertAdjacentHTML('beforeend','<pre>'+JSON.stringify(cfg,null,1)+'</pre><div class="chips" style="margin-top:8px"><button class="chip p" id="ad">'+ic('plus')+' Add to app</button><button class="chip" id="tt">'+ic('play')+' Test now</button></div>');
 w.querySelector('#ad').onclick=function(){let a=apps.find(x=>x.p==pk);if(!a){a={n:pk.split('.').pop(),p:pk,e:'📦',a:[]};apps.push(a)}a.a.push(nm);renderApps();this.innerHTML=ic('check')+' Added';toast('Added to '+pk)};w.querySelector('#tt').onclick=function(){if(busy)return toast('Vani is busy…');CMDS.push({s:'Run '+nm+' on '+pk,j:JSON.stringify({app:pk,action:nm}),st:['Launch '+pk,'Replay '+nm,'Verify result'],r:nm+' completed'});runCmd(CMDS.length-1)};}
-function saveKey(){const v=$('key').value.trim();$('ks').textContent='Testing…';setTimeout(()=>{$('ks').textContent=v?'Connected (demo)':'Enter a key first';$('ks').style.color=v?'var(--grn)':''},700)}
+function saveKey(){const v=$('key').value.trim();$('ks').textContent='Testing '+$('mdl').value+'…';setTimeout(()=>{$('ks').textContent=v?'Connected (demo)':'Enter a key first';$('ks').style.color=v?'var(--grn)':''},700)}
 setInterval(()=>{const d=new Date();$('clk').textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')},3e4);
 </script></body></html>
