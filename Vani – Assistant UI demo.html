@@ -192,6 +192,9 @@ box:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
 camera:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6"/>'};
 IC.user='<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>';
 IC.x='<path d="M6 6l12 12M18 6 6 18"/>';
+IC.chev='<path d="M6 9l6 6 6-6"/>';
+const OPEN=new Set();
+function togApp(i){OPEN.has(i)?OPEN.delete(i):OPEN.add(i);renderApps()}
 IC.mail='<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>';
 const AI={'com.whatsapp':'chat','com.whatsapp.w4b':'chat','com.instagram.android':'camera','com.dev.mydebug':'bug','org.telegram.messenger':'send','com.google.android.gm':'mail','com.google.android.apps.messaging':'chat'};
 function ic(n){return '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(IC[n]||IC.box)+'</svg>'}
@@ -222,7 +225,7 @@ function findCt(L){for(let i=0;i<apps.length;i++){const l=CT[apps[i].p]||[];for(
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.scr').forEach(x=>x.classList.remove('on'));b.classList.add('on');$(b.dataset.t).classList.add('on')});
 function tab(t){document.querySelector(`nav [data-t=${t}]`).click()}
-function renderApps(){$('apps').innerHTML=apps.map((x,i)=>`<div class="card" id="app_${i}"><div class="row"><div class="ap">${ic(AI[x.p]||'box')}</div><div class="sp"><h3>${x.n}</h3><div class="mono mut">${x.p}</div></div><span class="chip">${x.a.length} actions</span></div><div class="mut">${x.a.length?'Tap an action to run it':'No actions yet — record one or ask AI'}</div><div class="chips">${x.a.map((a,j)=>`<button class="chip" onclick="runAct(${i},${j})">${ic('play')} ${a}</button>`).join('')}</div>${cth(x,i)}<div class="row"><button class="btn g sp" onclick="openRec(${i})">${ic('rec')} Record</button><button class="btn sp" onclick="aiFor('${x.p}')">${ic('spark')} Ask AI</button></div></div>`).join('')}
+function renderApps(){$('apps').innerHTML=apps.map((x,i)=>`<div class="card" id="app_${i}"><div class="row" style="cursor:pointer" onclick="togApp(${i})"><div class="ap">${ic(AI[x.p]||'box')}</div><div class="sp"><h3>${x.n}</h3><div class="mono mut">${x.p}</div></div><span class="chip">${x.a.length} actions</span><span style="display:inline-flex;transform:rotate(${OPEN.has(i)?180:0}deg)">${ic('chev')}</span></div><div style="display:${OPEN.has(i)?'flex':'none'};flex-direction:column;gap:8px"><div class="mut">${x.a.length?'Tap an action to run it':'No actions yet — record one or ask AI'}</div><div class="chips">${x.a.map((a,j)=>`<button class="chip" onclick="runAct(${i},${j})">${ic('play')} ${a}</button>`).join('')}</div>${cth(x,i)}<div class="row"><button class="btn g sp" onclick="openRec(${i})">${ic('rec')} Record</button><button class="btn sp" onclick="aiFor('${x.p}')">${ic('spark')} Ask AI</button></div></div></div>`).join('')}
 function aiFor(p){tab('chat');$('ci').value='Add an action to '+p+': ';$('ci').focus()}
 renderApps();
 const INST=[
@@ -244,7 +247,7 @@ const INST=[
 function openPick(){$('psq').value='';renderPick();$('pick').classList.add('on')}
 function closePick(){$('pick').classList.remove('on')}
 function renderPick(){const q=$('psq').value.trim().toLowerCase();$('plist').innerHTML=INST.filter(x=>!q||x.n.toLowerCase().includes(q)||x.p.includes(q)).map(x=>{const d=apps.some(a=>a.p==x.p);return '<button class="pi" onclick="pickApp(\''+x.p+'\')"><span class="ap">'+ic(x.i)+'</span><span class="sp"><b style="font-weight:600">'+x.n+'</b><br><span class="mono mut">'+x.p+'</span></span>'+(d?'<span class="chip">Added</span>':'<span class="chip p">Add</span>')+'</button>'}).join('')||'<div class="mut">No match found.</div>'}
-function focusApp(i){closePick();tab('acts');const e=$('app_'+i);if(!e)return;e.scrollIntoView({block:'center'});e.style.outline='2px solid var(--red)';setTimeout(()=>{e.style.outline=''},2200)}
+function focusApp(i){closePick();tab('acts');OPEN.add(i);renderApps();const e=$('app_'+i);if(!e)return;e.scrollIntoView({block:'center'});e.style.outline='2px solid var(--red)';setTimeout(()=>{e.style.outline=''},2200)}
 function pickApp(p){const ex=apps.findIndex(a=>a.p==p);if(ex>=0){toast('Already added');return focusApp(ex)}const x=INST.find(y=>y.p==p);apps.push({n:x.n,p:x.p,e:'',a:(typeof EX!=='undefined'&&EX[p])?[...EX[p]]:['Open app','Go back','Scroll down','Take screenshot']});renderApps();focusApp(apps.length-1);toast('Added '+x.n+' · tap an action to run it')}
 function addApp(){const p=$('pkg').value.trim();if(!p)return toast('Enter a package name');if(apps.some(x=>x.p==p))return toast('Already added');$('pkg').value='';apps.push({n:p.split('.').pop(),p,e:'📦',a:['Open app','Go back','Scroll down','Take screenshot']});renderApps();focusApp(apps.length-1);toast('Added '+p+' · tap an action to run it')}
 /* workflow */
