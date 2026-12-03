@@ -183,16 +183,39 @@ play:'<path d="M7 4l13 8-13 8z" fill="currentColor"/>',
 check:'<path d="M20 6 9 17l-5-5"/>',
 box:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
 camera:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6"/>'};
-const AI={'com.whatsapp':'chat','com.instagram.android':'camera','com.dev.mydebug':'bug'};
+IC.user='<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>';
+IC.x='<path d="M6 6l12 12M18 6 6 18"/>';
+IC.mail='<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>';
+const AI={'com.whatsapp':'chat','com.whatsapp.w4b':'chat','com.instagram.android':'camera','com.dev.mydebug':'bug','org.telegram.messenger':'send','com.google.android.gm':'mail','com.google.android.apps.messaging':'chat'};
 function ic(n){return '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(IC[n]||IC.box)+'</svg>'}
 document.querySelectorAll('[data-ic]').forEach(e=>{e.innerHTML=ic(e.dataset.ic)});
 let apps=[{n:'WhatsApp',p:'com.whatsapp',e:'💬',a:['Send message','Delete message','Open chat']},
 {n:'Instagram',p:'com.instagram.android',e:'📸',a:['Open DMs']},
-{n:'My Debug App',p:'com.dev.mydebug',e:'🐞',a:['Debug Login','Toggle test mode']}];
+{n:'My Debug App',p:'com.dev.mydebug',e:'🐞',a:['Debug Login','Toggle test mode']},
+{n:'Telegram',p:'org.telegram.messenger',e:'',a:[]},
+{n:'WhatsApp Business',p:'com.whatsapp.w4b',e:'',a:[]},
+{n:'Gmail',p:'com.google.android.gm',e:'',a:[]},
+{n:'Messages',p:'com.google.android.apps.messaging',e:'',a:[]}];
+const EX={'com.whatsapp':['Voice call','Video call','Read unread','Send photo','Mute chat','Open status'],
+'com.instagram.android':['Post story','Open reels','Reply to last DM','View notifications'],
+'org.telegram.messenger':['Send message','Open saved messages','Read unread','Mute chat','Search chat'],
+'com.whatsapp.w4b':['Send message','Send quick reply','Open catalog','Read unread','Label chat'],
+'com.google.android.gm':['Compose email','Read unread','Reply to last email','Archive last email','Search inbox'],
+'com.google.android.apps.messaging':['Send SMS','Read unread','Reply to last text','Delete thread','Copy OTP']};
+const COMM=new Set(Object.keys(EX));
+const CT={'com.whatsapp':[{n:'Mom',k:'mom'},{n:'Aman',k:'bro'}],'com.google.android.gm':[{n:'Boss (boss@work.com)',k:'boss'}]};
+apps.forEach(x=>{if(EX[x.p])x.a=[...new Set([...x.a,...EX[x.p]])]});
+function cleanTxt(s){return String(s).replace(/[<>&"'`$\\]/g,'').trim()}
+function cth(x,i){if(!COMM.has(x.p))return '';const L=CT[x.p]||[];
+return '<div class="mut" style="margin-top:2px">Contacts · say the shortcut name, e.g. "Vani, message '+(L[0]?L[0].k:'mom')+'"</div>'+L.map((c,j)=>'<div class="row"><button class="chip sp" style="text-align:left" onclick="runCt('+i+','+j+')">'+ic('user')+' '+c.n+' · '+c.k+'</button><button class="chip" onclick="delCt('+i+','+j+')">'+ic('x')+'</button></div>').join('')+'<div class="row"><input class="f sp" style="min-width:0" id="cn'+i+'" placeholder="Contact name"><input class="f sp" style="min-width:0" id="ck'+i+'" placeholder="Shortcut name (e.g. mom)" onkeydown="if(event.key==\'Enter\')addCt('+i+')"><button class="btn" onclick="addCt('+i+')">'+ic('plus')+'</button></div>'}
+function addCt(i){const a=apps[i],n=cleanTxt($('cn'+i).value);if(!n)return toast('Enter a contact name');const k=cleanTxt($('ck'+i).value).toLowerCase()||n.toLowerCase();CT[a.p]=CT[a.p]||[];if(CT[a.p].some(c=>c.k==k))return toast('Shortcut already used');CT[a.p].push({n,k});renderApps();toast('Added '+n+' to '+a.n)}
+function delCt(i,j){const a=apps[i];CT[a.p].splice(j,1);renderApps();toast('Contact removed')}
+function runCt(i,j){if(busy)return toast('Vani is busy…');const a=apps[i],c=CT[a.p][j],v=a.p=='com.google.android.gm'?'Email':a.p=='com.google.android.apps.messaging'?'Text':'Message';CMDS.push({s:v+' '+c.k+' on '+a.n,j:JSON.stringify({app:a.p,intent:'open_chat',contact:c.n,alias:c.k}),st:['Launch '+a.p,'Resolve shortcut '+c.k+' to '+c.n,'Open conversation with '+c.n,'Focus the message field'],r:'Opened '+c.n+' in '+a.n});runCmd(CMDS.length-1)}
+function findCt(L){for(let i=0;i<apps.length;i++){const l=CT[apps[i].p]||[];for(let j=0;j<l.length;j++){if(l[j].k.length>1&&L.includes(l[j].k.toLowerCase()))return [i,j]}}return null}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.scr').forEach(x=>x.classList.remove('on'));b.classList.add('on');$(b.dataset.t).classList.add('on')});
 function tab(t){document.querySelector(`nav [data-t=${t}]`).click()}
-function renderApps(){$('apps').innerHTML=apps.map((x,i)=>`<div class="card"><div class="row"><div class="ap">${ic(AI[x.p]||'box')}</div><div class="sp"><h3>${x.n}</h3><div class="mono mut">${x.p}</div></div><span class="chip">${x.a.length} actions</span></div><div class="mut">${x.a.length?'Tap an action to run it':'No actions yet — record one or ask AI'}</div><div class="chips">${x.a.map((a,j)=>`<button class="chip" onclick="runAct(${i},${j})">${ic('play')} ${a}</button>`).join('')}</div><div class="row"><button class="btn g sp" onclick="openRec(${i})">${ic('rec')} Record</button><button class="btn sp" onclick="aiFor('${x.p}')">${ic('spark')} Ask AI</button></div></div>`).join('')}
+function renderApps(){$('apps').innerHTML=apps.map((x,i)=>`<div class="card"><div class="row"><div class="ap">${ic(AI[x.p]||'box')}</div><div class="sp"><h3>${x.n}</h3><div class="mono mut">${x.p}</div></div><span class="chip">${x.a.length} actions</span></div><div class="mut">${x.a.length?'Tap an action to run it':'No actions yet — record one or ask AI'}</div><div class="chips">${x.a.map((a,j)=>`<button class="chip" onclick="runAct(${i},${j})">${ic('play')} ${a}</button>`).join('')}</div>${cth(x,i)}<div class="row"><button class="btn g sp" onclick="openRec(${i})">${ic('rec')} Record</button><button class="btn sp" onclick="aiFor('${x.p}')">${ic('spark')} Ask AI</button></div></div>`).join('')}
 function aiFor(p){tab('chat');$('ci').value='Add an action to '+p+': ';$('ci').focus()}
 renderApps();
 function addApp(){const p=$('pkg').value.trim();if(!p)return toast('Enter a package name');if(apps.some(x=>x.p==p))return toast('Already added');$('pkg').value='';apps.push({n:p.split('.').pop(),p,e:'📦',a:[]});renderApps();toast('Added '+p)}
@@ -213,7 +236,7 @@ const SAMPLES=[
 {ic:'spark',s:'Open Instagram DMs and like the latest story',j:{app:'com.instagram.android',actions:['Open DMs','Like latest story']},st:['Launch com.instagram.android','Run Open DMs','Run Like latest story'],r:'Instagram tasks done'}];
 $('smp').innerHTML=SAMPLES.map((x,i)=>`<button class="row" style="padding:10px;text-align:left;width:100%" onclick="sample(${i})">${ic(x.ic)}<span class="sp">${x.s}</span></button>`).join('');
 function sample(i){if(busy)return toast('Vani is busy…');const x=SAMPLES[i];CMDS.push({s:x.s,j:JSON.stringify(x.j),st:x.st,r:x.r});runCmd(CMDS.length-1)}
-function runText(){const t=$('hi').value.trim();if(!t)return;if(busy)return toast('Vani is busy…');$('hi').value='';const L=t.toLowerCase();let i=L.includes('delete')?1:L.includes('debug')?2:(L.includes('spotify')||L.includes('disturb'))?3:(L.includes('whatsapp')||L.includes('message'))?0:-1;if(i<0){CMDS.push({s:t,j:JSON.stringify({intent:'custom',utterance:t}),st:['Gemini planned task','Executing on device'],r:'Done · '+t});i=CMDS.length-1}runCmd(i)}
+function runText(){const t=$('hi').value.trim();if(!t)return;if(busy)return toast('Vani is busy…');$('hi').value='';const L=t.toLowerCase();const ct=findCt(L);if(ct)return runCt(ct[0],ct[1]);let i=L.includes('delete')?1:L.includes('debug')?2:(L.includes('spotify')||L.includes('disturb'))?3:(L.includes('whatsapp')||L.includes('message'))?0:-1;if(i<0){CMDS.push({s:t,j:JSON.stringify({intent:'custom',utterance:t}),st:['Gemini planned task','Executing on device'],r:'Done · '+t});i=CMDS.length-1}runCmd(i)}
 function runAct(i,j){if(busy)return toast('Vani is busy…');const a=apps[i],n=a.a[j];CMDS.push({s:'Run '+n+' on '+a.n,j:JSON.stringify({app:a.p,action:n}),st:['Launch '+a.p,'Replay '+n,'Verify result'],r:n+' completed'});runCmd(CMDS.length-1)}
 async function trig(w){if(busy)return toast('Vani is busy…');toast('Triggered: '+w);$('orb').classList.add('live');$('stat').textContent='Awake in 120 ms · listening…';$('wv').style.visibility='visible';await sl(1100);runCmd(nx++%3,1)}
 async function runCmd(i,k){if(busy)return;busy=1;tab('home');const c=CMDS[i],t0=Date.now();
