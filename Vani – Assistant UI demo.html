@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vani – Assistant UI demo</title><meta name="theme-color" content="#050505">
+<style>
+:root{--bg:#050505;--sf:#101010;--card:rgba(255,255,255,.06);--on:#ececec;--on2:rgba(200,200,200,.62);--pr:#b3202b;--red:#ec3b46;--amb:#ffb020;--grn:#3ddc84;--line:rgba(255,255,255,.09);--shell:#08060c}
+@media(prefers-color-scheme:light){:root{--bg:#f6f3f4;--sf:#fff;--card:#fff;--on:#1a1416;--on2:#6b6165;--red:#c4161f;--line:rgba(0,0,0,.1);--shell:#e8e4e6}}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font:400 14px/20px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--shell);color:var(--on);display:flex;align-items:center;justify-content:center}
+button,input{font:inherit;color:inherit;border:0;background:none;outline:none}button{cursor:pointer}
+#ph{position:relative;width:392px;max-width:100%;height:min(820px,100%);background:var(--bg);border-radius:40px;overflow:hidden;box-shadow:0 0 0 8px #1a1628;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+@media(max-width:430px){#ph{border-radius:0;box-shadow:none;height:100%}}
+#st{height:30px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:12px;font-weight:500}
+main{flex:1;overflow:hidden;position:relative}
+.scr{position:absolute;inset:0;display:none;flex-direction:column}.scr.on{display:flex}
+.bar{padding:6px 18px 10px}.bar h1{font-size:24px;line-height:30px;font-weight:600}.bar p{color:var(--on2);font-size:13px}
+.body{flex:1;overflow:auto;padding:0 16px 20px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:10px}.sp{flex:1}
+.mut{color:var(--on2);font-size:12px}.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;white-space:nowrap}
+.chip.p{background:var(--pr);border-color:var(--pr);color:#fff}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.btn{background:var(--pr);color:#fff;border-radius:999px;padding:11px 18px;font-weight:600}
+.btn.g{background:var(--card);color:var(--on)}
+h3{font-size:15px;font-weight:600}
+nav{height:64px;flex:none;display:flex;background:var(--sf);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:content-box}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--on2)}
+nav button.on{color:var(--red)}nav b{font-size:20px;line-height:22px;font-weight:400}
+/* orb */
+.orbw{display:grid;place-items:center;padding:14px 0 4px}
+#orb{width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff6f78,var(--pr) 60%,#5a0f15);display:grid;place-items:center;font-size:44px;box-shadow:0 0 0 0 rgba(236,59,70,.5)}
+#orb.live{animation:pulse 1.2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 34px rgba(236,59,70,0)}100%{box-shadow:0 0 0 0 rgba(236,59,70,0)}}
+.wave{display:flex;gap:3px;align-items:center;height:28px;justify-content:center}
+.wave i{width:4px;background:var(--red);border-radius:2px;height:6px;animation:w .6s infinite alternate}
+.wave i:nth-child(2n){animation-delay:.2s}.wave i:nth-child(3n){animation-delay:.35s}
+@keyframes w{to{height:26px}}
+.stp{display:flex;gap:10px;align-items:flex-start}
+.dot{width:20px;height:20px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11px;background:var(--line)}
+.dot.ok{background:var(--grn);color:#000}.dot.run{background:var(--amb);color:#000}
+/* chat */
+#msgs{flex:1;overflow:auto;padding:0 16px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:86%;padding:10px 13px;border-radius:16px;white-space:pre-wrap}
+.m.u{align-self:flex-end;background:var(--pr);color:#fff;border-bottom-right-radius:4px}
+.m.a{align-self:flex-start;background:var(--card);border-bottom-left-radius:4px}
+pre{background:rgba(0,0,0,.35);color:#e8e8e8;border-radius:10px;padding:10px;overflow:auto;font-size:11px;line-height:16px;margin-top:6px}
+.inp{display:flex;gap:8px;padding:8px 12px;align-items:center}
+.inp input{flex:1;background:var(--card);border-radius:999px;padding:11px 16px}
+.f{background:var(--card);border-radius:10px;padding:11px 12px;width:100%}
+.sw{width:42px;height:24px;border-radius:12px;background:var(--line);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s}
+.sw.on{background:var(--pr)}.sw.on::after{left:21px}
+.ap{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:18px;background:var(--line)}
+/* mock app + overlay */
+#rec{position:absolute;inset:0;background:var(--bg);z-index:5;display:none;flex-direction:column}
+#rec.on{display:flex}
+#mock{flex:1;margin:0 16px;border-radius:16px;background:#1b2a24;position:relative;overflow:hidden;border:1px solid var(--line)}
+#mock .t{position:absolute;left:0;right:0;top:0;height:46px;background:#0f6a56;color:#fff;display:flex;align-items:center;padding:0 14px;font-weight:600}
+.cell{position:absolute;left:12px;right:12px;height:44px;background:rgba(255,255,255,.08);border-radius:10px;display:flex;align-items:center;padding:0 12px;color:#dfe}
+.tap{position:absolute;width:30px;height:30px;margin:-15px;border-radius:50%;background:rgba(236,59,70,.55);border:2px solid #fff;display:grid;place-items:center;font-size:11px;color:#fff;font-weight:700}
+#bub{position:absolute;right:26px;top:70px;z-index:6;background:var(--red);color:#fff;border-radius:999px;padding:8px 14px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.4);display:flex;gap:8px;align-items:center}
+#mod{position:absolute;inset:0;z-index:9;background:rgba(0,0,0,.6);display:none;align-items:flex-end}
+#mod.on{display:flex}#mod .card{width:100%;border-radius:22px 22px 0 0;background:var(--sf);padding:18px;gap:12px}
+#toast{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);background:#222;color:#fff;border-radius:999px;padding:8px 16px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:20;white-space:nowrap}
+#toast.on{opacity:1}
+</style></head><body>
+<div id="ph">
+<div id="st"><span id="clk">9:41</span><span>● Vani listening ▮▮▮</span></div>
+<main>
+<!-- HOME -->
+<section class="scr on" id="home">
+ <div class="bar"><h1>Vani</h1><p>Say “Vani”, or press your trigger key</p></div>
+ <div class="body">
+  <div class="orbw"><button id="orb" onclick="runCmd(0)">🎙</button></div>
+  <div class="wave" id="wv" style="visibility:hidden"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="mut" id="stat" style="text-align:center">Idle · tap orb or simulate a trigger</div>
+  <div class="chips" style="justify-content:center">
+   <button class="chip p" onclick="trig('Wake word “Vani”')">🗣 Say “Vani”</button>
+   <button class="chip" onclick="trig('Volume ↓ ×2')">🔉 Volume key</button>
+   <button class="chip" onclick="trig('Power ×2')">⏻ Power button</button>
+  </div>
+  <div class="card" id="logc" style="display:none"><div class="row"><h3>Live workflow</h3><span class="sp"></span><span class="mut" id="ms"></span></div>
+   <div class="mono" id="said" style="color:var(--amb)"></div><div id="steps" style="display:flex;flex-direction:column;gap:8px"></div></div>
+  <h3>Try a command</h3>
+  <div class="card" style="padding:6px">
+   <button class="row" style="padding:10px;text-align:left" onclick="runCmd(0)">💬<span class="sp">“Open WhatsApp, message Rahul djsjdjsjsncnncabcd, send”</span></button>
+   <button class="row" style="padding:10px;text-align:left" onclick="runCmd(1)">🗑<span class="sp">“Delete that message for everyone”</span></button>
+   <button class="row" style="padding:10px;text-align:left" onclick="runCmd(2)">🐞<span class="sp">“Run Debug Login on my debug app”</span></button>
+   <button class="row" style="padding:10px;text-align:left" onclick="runCmd(3)">✨<span class="sp">“Turn on do-not-disturb and open Spotify”</span></button>
+  </div>
+  <h3>Recent</h3><div id="hist" class="card mut">No runs yet.</div>
+ </div>
+</section>
+<!-- ACTIONS -->
+<section class="scr" id="acts">
+ <div class="bar"><h1>Apps & Actions</h1><p>Controls per package name</p></div>
+ <div class="body" id="apps"></div>
+ <div style="padding:8px 16px" class="row"><button class="btn g sp" onclick="addApp()">＋ Add app by package</button><button class="btn sp" onclick="openRec()">● Record action</button></div>
+</section>
+<!-- CHAT -->
+<section class="scr" id="chat">
+ <div class="bar"><h1>Ask Vani AI</h1><p>Gemini builds configs & controls the app</p></div>
+ <div id="msgs"></div>
+ <div class="chips" style="padding:6px 16px">
+  <button class="chip" onclick="ask('Create a config for com.dev.mydebug to clear cache and relaunch')">Debug app: clear cache</button>
+  <button class="chip" onclick="ask('Add action to Instagram: like latest story')">Instagram action</button>
+  <button class="chip" onclick="ask('Change my wake word to Vaani')">Change wake word</button>
+ </div>
+ <div class="inp"><input id="ci" placeholder="Tell AI what to create…" onkeydown="if(event.key=='Enter')ask()"><button class="btn" onclick="ask()">➤</button></div>
+</section>
+<!-- SETTINGS -->
+<section class="scr" id="set">
+ <div class="bar"><h1>Settings</h1><p>Wake, triggers & permissions</p></div>
+ <div class="body">
+  <div class="card"><h3>Gemini API key</h3><input class="f" id="key" type="password" placeholder="Paste your key (AIza…)"><div class="row"><span class="mut sp" id="ks">Not connected</span><button class="chip p" onclick="saveKey()">Save & test</button></div>
+   <div class="row"><span class="sp">Model</span><span class="chip">gemini-2.5-flash</span></div></div>
+  <div class="card"><h3>Wake word</h3><input class="f" value="vani"><div class="row"><span class="sp">Sensitivity</span><span class="mut">High</span></div><input type="range" style="width:100%;accent-color:var(--pr)" value="70"></div>
+  <div class="card"><h3>Triggers</h3>
+   <div class="row"><span class="sp">Wake word “Vani”</span><button class="sw on" onclick="this.classList.toggle('on')"></button></div>
+   <div class="row"><span class="sp">Volume Down ×2</span><button class="sw on" onclick="this.classList.toggle('on')"></button></div>
+   <div class="row"><span class="sp">Volume Up + Down</span><button class="sw" onclick="this.classList.toggle('on')"></button></div>
+   <div class="row"><span class="sp">Power button ×2</span><button class="sw on" onclick="this.classList.toggle('on')"></button></div>
+   <div class="row"><span class="sp">Floating overlay button</span><button class="sw" onclick="this.classList.toggle('on')"></button></div></div>
+  <div class="card"><h3>Permissions</h3>
+   <div class="row"><span class="sp">Accessibility service</span><button class="sw on" onclick="this.classList.toggle('on')"></button></div>
+   <div class="row"><span class="sp">Display over other apps</span><button class="sw on" onclick="this.classList.toggle('on')"></button></div>
+   <div class="row"><span class="sp">Microphone (always-on)</span><button class="sw on" onclick="this.classList.toggle('on')"></button></div>
+   <div class="row"><span class="sp">Confirm destructive actions</span><button class="sw on" onclick="this.classList.toggle('on')"></button></div></div>
+ </div>
+</section>
+</main>
+<nav id="nv"><button class="on" data-t="home"><b>🎙</b>Home</button><button data-t="acts"><b>🧩</b>Actions</button><button data-t="chat"><b>✨</b>AI Chat</button><button data-t="set"><b>⚙</b>Settings</button></nav>
+<!-- RECORD -->
+<div id="rec">
+ <div class="bar"><h1>Teach Vani</h1><p id="rtarget">Recording on com.whatsapp · tap anywhere in the app</p></div>
+ <div id="mock"><div class="t">WhatsApp</div>
+  <div class="cell" style="top:60px">Rahul — hey!</div><div class="cell" style="top:112px">Mom — call me</div><div class="cell" style="top:164px">Work group</div>
+  <div class="cell" style="top:216px">Aman — ok 👍</div>
+  <div style="position:absolute;left:0;right:0;bottom:0;height:50px;background:#12201b;display:flex;align-items:center;padding:0 14px;color:#8aa">Type a message</div>
+  <div style="position:absolute;inset:46px 0 50px" onclick="recTap(event)" id="pad"></div>
+  <div id="bub">● <span id="rt">0:00</span> · <span id="rc">0</span> taps</div></div>
+ <div class="row" style="padding:12px 16px"><button class="btn g sp" onclick="closeRec()">Cancel</button><button class="btn sp" onclick="stopRec()">■ Stop & name</button></div>
+</div>
+<div id="mod"><div class="card"><h3>Name this action</h3><div class="mut" id="mi">0 steps captured</div><input class="f" id="an" placeholder="e.g. Open Rahul chat"><div class="row"><button class="btn g sp" onclick="$('mod').classList.remove('on')">Discard</button><button class="btn sp" onclick="saveRec()">Save action</button></div></div></div>
+<div id="toast"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id),sl=ms=>new Promise(r=>setTimeout(r,ms));
+let apps=[{n:'WhatsApp',p:'com.whatsapp',e:'💬',a:['Send message','Delete message','Open chat']},
+{n:'Instagram',p:'com.instagram.android',e:'📸',a:['Open DMs']},
+{n:'My Debug App',p:'com.dev.mydebug',e:'🐞',a:['Debug Login','Toggle test mode']}];
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.scr').forEach(x=>x.classList.remove('on'));b.classList.add('on');$(b.dataset.t).classList.add('on')});
+function tab(t){document.querySelector(`nav [data-t=${t}]`).click()}
+function renderApps(){$('apps').innerHTML=apps.map((x,i)=>`<div class="card"><div class="row"><div class="ap">${x.e}</div><div class="sp"><h3>${x.n}</h3><div class="mono mut">${x.p}</div></div><span class="chip">${x.a.length} actions</span></div><div class="chips">${x.a.map(a=>`<span class="chip">▶ ${a}</span>`).join('')}<button class="chip p" onclick="ask('Add an action to ${x.p}: ')" >＋ AI</button></div></div>`).join('')}
+renderApps();
+function addApp(){const p=prompt('Package name (e.g. com.company.app)');if(!p)return;apps.push({n:p.split('.').pop(),p,e:'📦',a:[]});renderApps();toast('Added '+p)}
+/* workflow */
+const CMDS=[
+{s:'Open WhatsApp, message Rahul djsjdjsjsncnncabcd, send',j:'{"app":"com.whatsapp","intent":"send_message","to":"Rahul","text":"djsjdjsjsncnncabcd"}',st:['Launch com.whatsapp','Find chat “Rahul”','Tap message field · type text','Tap Send ✓'],r:'Sent “djsjdjsjsncnncabcd” to Rahul'},
+{s:'Delete that message for everyone',j:'{"app":"com.whatsapp","intent":"delete_message","scope":"everyone","target":"last_sent"}',st:['Long-press last message','Tap Delete','Choose “Delete for everyone”','Confirm'],r:'Message deleted for everyone'},
+{s:'Run Debug Login on my debug app',j:'{"app":"com.dev.mydebug","action":"Debug Login"}',st:['Launch com.dev.mydebug','Replay recorded action (6 taps)','Verify login screen gone'],r:'Debug Login completed'},
+{s:'Turn on do-not-disturb and open Spotify',j:'{"plan":["system.dnd=on","launch com.spotify.music"]}',st:['Gemini planned 2 steps','Enable Do Not Disturb','Launch com.spotify.music'],r:'Done · DND on, Spotify open'}];
+let busy=0;
+async function trig(w){if(busy)return;toast('Triggered: '+w);$('orb').classList.add('live');$('stat').textContent='Awake in 120 ms · listening…';$('wv').style.visibility='visible';await sl(1100);runCmd(Math.floor(Math.random()*3),1)}
+async function runCmd(i,k){if(busy)return;busy=1;tab('home');const c=CMDS[i],t0=Date.now();
+$('orb').classList.add('live');$('wv').style.visibility='visible';$('logc').style.display='flex';$('steps').innerHTML='';$('said').textContent='';$('ms').textContent='';
+$('stat').textContent='Listening…';
+for(let n=1;n<=c.s.length;n+=2){$('said').textContent='“'+c.s.slice(0,n)+'”';await sl(18)}
+$('said').textContent='“'+c.s+'”';$('wv').style.visibility='hidden';
+$('stat').textContent='Gemini understanding…';
+add('Gemini parsed intent');$('steps').insertAdjacentHTML('beforeend',`<pre>${c.j}</pre>`);await sl(700);mk(0);
+for(const s of c.st){const d=add(s);await sl(650);mk(d)}
+$('stat').textContent='✓ '+c.r;$('orb').classList.remove('live');$('ms').textContent=((Date.now()-t0)/1000).toFixed(1)+'s';
+$('hist').innerHTML=`<div>✓ ${c.r}</div>`+(($('hist').dataset.h)||'');$('hist').dataset.h=$('hist').innerHTML.replace(/^.*?<\/div>/,m=>m);busy=0;
+function add(s){const e=document.createElement('div');e.className='stp';e.innerHTML='<span class="dot run">…</span><span>'+s+'</span>';$('steps').appendChild(e);return e}
+function mk(e){e=e||$('steps').querySelector('.stp');const d=e.querySelector('.dot');d.className='dot ok';d.textContent='✓'}}
+/* record */
+let rs=0,rc=0,rt=null,rsec=0;
+function openRec(){rc=0;rsec=0;$('rc').textContent=0;$('rt').textContent='0:00';$('mock').querySelectorAll('.tap').forEach(x=>x.remove());$('rec').classList.add('on');rt=setInterval(()=>{rsec++;$('rt').textContent='0:'+String(rsec).padStart(2,'0')},1000)}
+function closeRec(){clearInterval(rt);$('rec').classList.remove('on')}
+function recTap(e){const r=$('mock').getBoundingClientRect();rc++;$('rc').textContent=rc;const d=document.createElement('div');d.className='tap';d.textContent=rc;d.style.left=(e.clientX-r.left)+'px';d.style.top=(e.clientY-r.top)+'px';$('mock').appendChild(d)}
+function stopRec(){clearInterval(rt);$('mi').textContent=`${rc} taps · ${rsec}s captured · com.whatsapp`;$('mod').classList.add('on')}
+function saveRec(){const n=$('an').value.trim()||'New action';apps[0].a.push(n);$('an').value='';$('mod').classList.remove('on');$('rec').classList.remove('on');renderApps();toast('Saved “'+n+'” to WhatsApp')}
+/* chat */
+function msg(c,t,h){const e=document.createElement('div');e.className='m '+c;e.innerHTML=t+(h||'');$('msgs').appendChild(e);$('msgs').scrollTop=1e5;return e}
+msg('a','Hi! I can create configs, record actions, edit triggers or run tasks. Try the chips below, or describe what you need.');
+async function ask(t){t=t||$('ci').value.trim();if(!t)return;$('ci').value='';msg('u',t);const w=msg('a','Thinking…');await sl(900);
+const L=t.toLowerCase();
+if(L.includes('wake word')){w.innerHTML='Done — wake word updated to “Vaani” and the model is retraining on-device.';return}
+const pk=(t.match(/[a-z]+(\.[a-z0-9_]+)+/i)||['com.dev.mydebug'])[0];
+const nm=L.includes('cache')?'Clear cache & relaunch':L.includes('like')?'Like latest story':'Custom task';
+const cfg={package:pk,action:nm,steps:[{do:'launch'},{do:'tap',target:L.includes('cache')?'Settings › Clear cache':'Story ring'},{do:L.includes('cache')?'force_stop':'tap',target:'Like'},{do:'launch'}],trigger:'voice'};
+w.innerHTML='I built this config for <b>'+pk+'</b>:';w.insertAdjacentHTML('beforeend','<pre>'+JSON.stringify(cfg,null,1)+'</pre><div class="chips" style="margin-top:8px"><button class="chip p" id="ad">＋ Add to app</button><button class="chip" onclick="runCmd(2)">▶ Test now</button></div>');
+w.querySelector('#ad').onclick=function(){let a=apps.find(x=>x.p==pk);if(!a){a={n:pk.split('.').pop(),p:pk,e:'📦',a:[]};apps.push(a)}a.a.push(nm);renderApps();this.textContent='✓ Added';toast('Added to '+pk)};}
+function saveKey(){const v=$('key').value.trim();$('ks').textContent='Testing…';setTimeout(()=>{$('ks').textContent=v?'✓ Connected (demo)':'Enter a key first';$('ks').style.color=v?'var(--grn)':''},700)}
+setInterval(()=>{const d=new Date();$('clk').textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')},3e4);
+</script></body></html>
