@@ -216,6 +216,16 @@ button:focus-visible,input:focus-visible{filter:brightness(1.35)}
 #apps .app .btn{border-radius:14px}
 #apps .app .btn.g{background:rgba(127,127,127,.14)}
 #apps .app .btn.d{background:transparent;padding:6px;font-size:12px}
+/* define before run */
+#asheet{position:absolute;inset:0;z-index:8;background:rgba(0,0,0,.6);display:none;align-items:flex-end}
+#asheet.on{display:flex}
+#asheet .sh{width:100%;max-height:85%;overflow:hidden auto;background:var(--sf);border-radius:24px 24px 0 0;padding:18px;display:flex;flex-direction:column;gap:10px}
+#asheet .sh>*{flex:none}
+#asheet .f{background:rgba(127,127,127,.13);border-radius:14px;color:var(--on);border:0;font:inherit}
+#asheet textarea.f{min-height:110px;resize:vertical}
+#asheet ol{padding:10px 12px 10px 32px;border-radius:14px;background:rgba(127,127,127,.09);overflow-wrap:anywhere}
+#asheet .btn:disabled{opacity:.4}
+#apps .app .chips .chip.todo{opacity:.55}
 </style></head><body>
 <div id="ph">
 <div id="st"><span id="clk">9:41</span><span class="row" style="gap:4px"><i data-ic="mic"></i> Vani listening</span></div>
@@ -617,6 +627,46 @@ const base=renderApps,focus=focusApp;
 renderApps=function(){base();dress()};
 focusApp=function(i){q.value='';focus(i)};
 q.addEventListener('input',filter);
+renderApps();
+})();
+(function(){
+const sheet=document.createElement('div');sheet.id='asheet';sheet.innerHTML='<div class="sh" role="dialog" aria-modal="true" aria-label="Action details"></div>';$('ph').appendChild(sheet);
+const box=sheet.firstChild,close=()=>sheet.classList.remove('on');
+sheet.onclick=e=>{if(e.target===sheet)close()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+const desc=stDesc;stDesc=s=>s.k==='manual'?escH(s.t):desc(s);
+const key=(a,n)=>a.p+'|'+n,defined=(a,n)=>!!(STEPS[key(a,n)]||[]).length;
+const holes=t=>(t.match(/\{[^{}]+\}/g)||[]).map(x=>x.slice(1,-1).trim()).filter(Boolean);
+let pending='';
+function view(i,j,edit){const a=apps[i],n=a.a[j],st=STEPS[key(a,n)]||[],has=st.length>0;
+const head='<div class="row"><h3 class="sp">'+escH(n)+'</h3><button class="chip" id="sx">Close</button></div><div class="mut">'+escH(a.n)+' · '+(has?'Ready to review':'Not set up yet, so it cannot run')+'</div>';
+if(!has||edit){const manual=st.every(s=>s.k==='manual');
+box.innerHTML=head+'<div class="mut">Write one step per line. Put anything that changes each time in braces, like {contact}.'+(manual?'':' Saving here replaces the recorded steps.')+'</div><textarea class="f" id="sdef" aria-label="Steps" placeholder="Open chat {contact}&#10;Type {message}&#10;Tap Send"></textarea><button class="btn" id="ssave">Save steps</button><button class="btn g" id="srec">'+ic('rec')+' Record instead</button>';
+$('sdef').value=manual?st.map(s=>s.t).join('\n'):'';
+$('ssave').onclick=()=>{const l=$('sdef').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!l.length)return toast('Add at least one step');STEPS[key(a,n)]=l.map(t=>({k:'manual',t}));renderApps();view(i,j);toast('Saved steps for '+n)};
+$('srec').onclick=()=>{close();pending=n;openRec(i)}}
+else{const fields=[],seen={};
+st.forEach((s,x)=>{if(s.k==='manual')holes(s.t).forEach(h=>{if(!seen[h]){seen[h]=1;fields.push({id:'h:'+h,label:h})}});else if(s.k==='type'&&s.v)fields.push({id:'v:'+x,label:'Text for '+s.on})});
+box.innerHTML=head+'<ol>'+st.map(s=>'<li>'+stDesc(s)+'</li>').join('')+'</ol>'+fields.map((f,x)=>'<label class="mut" for="sv'+x+'">'+escH(f.label)+'</label><input class="f" id="sv'+x+'" autocomplete="off">').join('')+'<button class="btn" id="srun">'+ic('play')+' Run</button><button class="btn g" id="sedit">Edit steps</button>';
+const run=$('srun'),vals=()=>fields.map((f,x)=>$('sv'+x).value.trim());let armed=false;
+const check=()=>{run.disabled=vals().some(v=>!v);armed=false;run.innerHTML=ic('play')+' Run'};
+fields.forEach((f,x)=>{$('sv'+x).oninput=check});check();
+$('sedit').onclick=()=>view(i,j,true);
+run.onclick=()=>{if(busy)return toast('Vani is busy…');const v=vals(),map={};fields.forEach((f,x)=>map[f.id]=v[x]);
+const sw=[...document.querySelectorAll('#set .sw')].find(s=>(s.getAttribute('aria-label')||'').includes('Confirm destructive'));
+const risky=/delete|remove|uninstall|send|pay|clear/i.test(n+' '+st.map(s=>s.t||'').join(' '));
+if(risky&&(!sw||sw.classList.contains('on'))&&!armed){armed=true;run.textContent='Tap again to confirm';return}
+const done=st.map((s,x)=>s.k==='manual'?escH(s.t.replace(/\{([^{}]+)\}/g,(m,h)=>map['h:'+h.trim()]||m)):s.k==='type'&&s.v?'Type "'+escH(map['v:'+x])+'" in '+escH(s.on):stDesc(s));
+close();CMDS.push({s:'Run '+n+' on '+a.n,j:escH(JSON.stringify({app:a.p,action:n,inputs:v})),st:['Launch '+escH(a.p)].concat(done),r:escH(n)+' completed',local:true});runCmd(CMDS.length-1)}}
+$('sx').onclick=close;sheet.classList.add('on')}
+runAct=(i,j)=>view(i,j);
+const render=renderApps;
+renderApps=function(){render();apps.forEach((a,i)=>{const c=$('app_'+i);if(!c)return;c.querySelectorAll('.chips .chip').forEach((b,j)=>{const ok=defined(a,a.a[j]);b.classList.toggle('todo',!ok);if(!ok)b.innerHTML=ic('plus')+' '+escH(a.a[j])+' · set up'});
+const l=c.querySelector('.albl');if(l&&a.a.length)l.textContent='Actions · tap to view'})};
+const rec=openRec;openRec=i=>{$('an').value=pending;pending='';rec(i)};
+const save=saveRec;saveRec=()=>{const a=apps[ri];if(!recS.length)return toast('Record at least one step');save();a.a=[...new Set(a.a)];renderApps()};
+$('msgs').addEventListener('click',e=>{const b=e.target.closest('#ad');if(!b)return;try{const c=JSON.parse(b.closest('.m').querySelector('pre').textContent);STEPS[c.package+'|'+c.action]=c.steps.map(s=>({k:'manual',t:s.do+(s.target?' '+s.target:'')}));const a=apps.find(x=>x.p===c.package);if(a){a.a=[...new Set(a.a)];renderApps()}}catch(err){toast('Could not read that config')}});
+$('acts').querySelector('.bar p').textContent='Set up an action, then review and run it';
 renderApps();
 })();
 </script></body></html>
