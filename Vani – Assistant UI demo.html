@@ -73,6 +73,12 @@ pre{background:rgba(0,0,0,.35);color:#e8e8e8;border-radius:10px;padding:10px;ove
 #mod.on{display:flex}#mod .card{width:100%;border-radius:22px 22px 0 0;background:var(--sf);padding:18px;gap:12px}
 #toast{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);background:#222;color:#fff;border-radius:999px;padding:8px 16px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:20;white-space:nowrap}
 #toast.on{opacity:1}
+#pick{position:absolute;inset:0;z-index:9;background:rgba(0,0,0,.6);display:none;align-items:flex-end}
+#pick.on{display:flex}
+#pick .sh{width:100%;height:80%;background:var(--sf);border-radius:22px 22px 0 0;padding:16px;display:flex;flex-direction:column;gap:10px}
+#plist{flex:1;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.pi{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;text-align:left;width:100%}
+.pi:active{background:var(--card)}
 </style></head><body>
 <div id="ph">
 <div id="st"><span id="clk">9:41</span><span class="row" style="gap:4px"><i data-ic="mic"></i> Vani listening</span></div>
@@ -106,7 +112,8 @@ pre{background:rgba(0,0,0,.35);color:#e8e8e8;border-radius:10px;padding:10px;ove
 <!-- ACTIONS -->
 <section class="scr" id="acts">
  <div class="bar"><h1>Apps & Actions</h1><p>Tap an action to run it, or record a new one</p></div>
- <div class="body" id="apps"></div>
+ <div style="padding:0 16px 8px"><button class="btn" style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px" onclick="openPick()"><i data-ic="grid"></i> Browse installed apps</button></div>
+  <div class="body" id="apps"></div>
  <div style="padding:8px 16px" class="row"><input class="f sp" id="pkg" placeholder="Package name, e.g. com.company.app" onkeydown="if(event.key=='Enter')addApp()"><button class="btn" onclick="addApp()"><i data-ic="plus"></i> Add</button></div>
 </section>
 <!-- CHAT -->
@@ -159,6 +166,7 @@ pre{background:rgba(0,0,0,.35);color:#e8e8e8;border-radius:10px;padding:10px;ove
  <div class="row" style="padding:12px 16px"><button class="btn g sp" onclick="closeRec()">Cancel</button><button class="btn sp" onclick="stopRec()"><i data-ic="stop"></i> Stop & name</button></div>
 </div>
 <div id="mod"><div class="card"><h3>Name this action</h3><div class="mut" id="mi">0 steps captured</div><input class="f" id="an" placeholder="e.g. Open Rahul chat"><div class="row"><button class="btn g sp" onclick="$('mod').classList.remove('on')">Discard</button><button class="btn sp" onclick="saveRec()">Save action</button></div></div></div>
+<div id="pick"><div class="sh"><div class="row"><h3 class="sp">Installed apps</h3><button class="chip" onclick="closePick()">Close</button></div><input class="f" id="psq" placeholder="Search name or package…" oninput="renderPick()"><div id="plist"></div><div class="mut">Not listed? Close this and type the package name manually.</div></div></div>
 <div id="toast"></div>
 </div>
 <script>
@@ -218,6 +226,26 @@ function tab(t){document.querySelector(`nav [data-t=${t}]`).click()}
 function renderApps(){$('apps').innerHTML=apps.map((x,i)=>`<div class="card"><div class="row"><div class="ap">${ic(AI[x.p]||'box')}</div><div class="sp"><h3>${x.n}</h3><div class="mono mut">${x.p}</div></div><span class="chip">${x.a.length} actions</span></div><div class="mut">${x.a.length?'Tap an action to run it':'No actions yet — record one or ask AI'}</div><div class="chips">${x.a.map((a,j)=>`<button class="chip" onclick="runAct(${i},${j})">${ic('play')} ${a}</button>`).join('')}</div>${cth(x,i)}<div class="row"><button class="btn g sp" onclick="openRec(${i})">${ic('rec')} Record</button><button class="btn sp" onclick="aiFor('${x.p}')">${ic('spark')} Ask AI</button></div></div>`).join('')}
 function aiFor(p){tab('chat');$('ci').value='Add an action to '+p+': ';$('ci').focus()}
 renderApps();
+const INST=[
+{n:'WhatsApp',p:'com.whatsapp',i:'chat'},{n:'WhatsApp Business',p:'com.whatsapp.w4b',i:'chat'},
+{n:'Telegram',p:'org.telegram.messenger',i:'send'},{n:'Instagram',p:'com.instagram.android',i:'camera'},
+{n:'Gmail',p:'com.google.android.gm',i:'mail'},{n:'Messages',p:'com.google.android.apps.messaging',i:'chat'},
+{n:'Phone',p:'com.google.android.dialer',i:'user'},{n:'Contacts',p:'com.google.android.contacts',i:'user'},
+{n:'Chrome',p:'com.android.chrome',i:'grid'},{n:'YouTube',p:'com.google.android.youtube',i:'play'},
+{n:'Spotify',p:'com.spotify.music',i:'play'},{n:'Google Maps',p:'com.google.android.apps.maps',i:'home'},
+{n:'Camera',p:'com.android.camera',i:'camera'},{n:'Gallery',p:'com.google.android.apps.photos',i:'camera'},
+{n:'Clock',p:'com.google.android.deskclock',i:'home'},{n:'Calendar',p:'com.google.android.calendar',i:'grid'},
+{n:'Settings',p:'com.android.settings',i:'sliders'},{n:'Play Store',p:'com.android.vending',i:'box'},
+{n:'Files',p:'com.google.android.documentsui',i:'box'},{n:'Calculator',p:'com.google.android.calculator',i:'grid'},
+{n:'Snapchat',p:'com.snapchat.android',i:'camera'},{n:'X',p:'com.twitter.android',i:'chat'},
+{n:'Facebook',p:'com.facebook.katana',i:'user'},{n:'LinkedIn',p:'com.linkedin.android',i:'user'},
+{n:'PhonePe',p:'com.phonepe.app',i:'box'},{n:'Google Pay',p:'com.google.android.apps.nbu.paisa.user',i:'box'},
+{n:'Discord',p:'com.discord',i:'chat'},{n:'Zoom',p:'us.zoom.videomeetings',i:'camera'},
+{n:'My Debug App',p:'com.dev.mydebug',i:'bug'}];
+function openPick(){$('psq').value='';renderPick();$('pick').classList.add('on')}
+function closePick(){$('pick').classList.remove('on')}
+function renderPick(){const q=$('psq').value.trim().toLowerCase();$('plist').innerHTML=INST.filter(x=>!q||x.n.toLowerCase().includes(q)||x.p.includes(q)).map(x=>{const d=apps.some(a=>a.p==x.p);return '<button class="pi" onclick="pickApp(\''+x.p+'\')"><span class="ap">'+ic(x.i)+'</span><span class="sp"><b style="font-weight:600">'+x.n+'</b><br><span class="mono mut">'+x.p+'</span></span>'+(d?'<span class="chip">Added</span>':'<span class="chip p">Add</span>')+'</button>'}).join('')||'<div class="mut">No match found.</div>'}
+function pickApp(p){if(apps.some(a=>a.p==p))return toast('Already added');const x=INST.find(y=>y.p==p);apps.push({n:x.n,p:x.p,e:'',a:(typeof EX!=='undefined'&&EX[p])?[...EX[p]]:[]});renderApps();renderPick();toast('Added '+x.n)}
 function addApp(){const p=$('pkg').value.trim();if(!p)return toast('Enter a package name');if(apps.some(x=>x.p==p))return toast('Already added');$('pkg').value='';apps.push({n:p.split('.').pop(),p,e:'📦',a:[]});renderApps();toast('Added '+p)}
 /* workflow */
 const CMDS=[
