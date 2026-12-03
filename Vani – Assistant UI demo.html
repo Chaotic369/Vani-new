@@ -188,6 +188,13 @@ button:focus-visible,input:focus-visible{filter:brightness(1.35)}
 #toast{white-space:normal;width:max-content;max-width:90%;text-align:center}
 @media(max-width:430px){body{display:block}#ph{width:100%;max-width:none;height:100%}}
 #apps .mono,#plist .mono{white-space:normal;overflow-wrap:anywhere;line-height:16px}
+/* permissions list */
+.pmh{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--red);margin-top:6px}
+.pm{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.09)}
+.pm>div{flex:1;min-width:0}.pm b{display:block;font-weight:600}
+.pm small{display:block;font-size:11px;line-height:15px;color:var(--on2);overflow-wrap:anywhere}
+.pm .chip{flex:none}
+#set .pm .chip.ok{background:rgba(61,220,132,.16);color:var(--grn)}
 </style></head><body>
 <div id="ph">
 <div id="st"><span id="clk">9:41</span><span class="row" style="gap:4px"><i data-ic="mic"></i> Vani listening</span></div>
@@ -529,5 +536,49 @@ const sm=document.createElement('div');sm.className='mut';sm.textContent=MH[sel.
 document.addEventListener('keydown',e=>{if(e.key==='Escape')open(false)});
 document.addEventListener('click',e=>{if(!dd.contains(e.target)&&!list.contains(e.target))open(false)});
 open(false);draw();
+})();
+(function(){
+const card=[...document.querySelectorAll('#set .acc')].find(c=>c.querySelector('.acch b').textContent==='Permissions');if(!card)return;
+const body=card.querySelector('.accb'),rows=[...body.querySelectorAll(':scope>.row')],keep=rows.find(r=>r.textContent.includes('Confirm destructive'));
+const G=[['Required',[
+['Accessibility service','Taps, types, scrolls and records in other apps','BIND_ACCESSIBILITY_SERVICE',1],
+['Display over other apps','Floating button, status pill and recorder bubble','SYSTEM_ALERT_WINDOW',1],
+['Microphone','Wake word and voice commands','RECORD_AUDIO',1],
+['Notifications','Listening notification and Stop button','POST_NOTIFICATIONS'],
+['Battery optimization exemption','Helps the wake word keep running','REQUEST_IGNORE_BATTERY_OPTIMIZATIONS']]],
+['Contacts and calls',[
+['Contacts','Search contacts and use shortcut names','READ_CONTACTS'],
+['Phone calls','Call a contact by voice','CALL_PHONE'],
+['Call log','Redial and missed calls · restricted on Play Store','READ_CALL_LOG'],
+['SMS','Read and send texts · restricted on Play Store','READ_SMS, SEND_SMS']]],
+['Storage and device',[
+['Photos, videos and audio','Attach media · Android 13 and newer','READ_MEDIA_IMAGES, READ_MEDIA_VIDEO, READ_MEDIA_AUDIO'],
+['Storage','Read files · Android 12 and older','READ_EXTERNAL_STORAGE'],
+['All files access','Only if managing any file · restricted on Play Store','MANAGE_EXTERNAL_STORAGE'],
+['Camera','Take photos by voice','CAMERA'],
+['Location','Location-based commands','ACCESS_FINE_LOCATION'],
+['Nearby devices','Bluetooth headsets and devices','BLUETOOTH_CONNECT'],
+['Calendar','Read and create events','READ_CALENDAR, WRITE_CALENDAR']]],
+['Special access',[
+['Default digital assistant','Open Vani from the assistant gesture','ROLE_ASSISTANT'],
+['Notification access','Read incoming messages aloud','BIND_NOTIFICATION_LISTENER_SERVICE'],
+['Do Not Disturb access','Turn Do Not Disturb on or off','ACCESS_NOTIFICATION_POLICY'],
+['Modify system settings','Change brightness and similar settings','WRITE_SETTINGS'],
+['Usage access','Detect which app was used','PACKAGE_USAGE_STATS'],
+['Alarms and reminders','Run tasks at an exact time','SCHEDULE_EXACT_ALARM']]]];
+const el=(t,c,h)=>{const e=document.createElement(t);e.className=c;e.innerHTML=h||'';return e};
+rows.forEach(r=>r.remove());
+const count=el('div','mut');body.appendChild(count);
+const all=[];
+const update=()=>{count.textContent=all.filter(b=>b.classList.contains('ok')).length+' of '+all.length+' allowed · demo only, nothing is granted on this device'};
+G.forEach(([title,list])=>{body.appendChild(el('div','pmh',title));list.forEach(([n,d,k,on])=>{
+const r=el('div','pm','<div><b>'+n+'</b><small>'+d+'</small><small class="mono">'+k+'</small></div>'),b=el('button','chip');
+const set=v=>{b.className='chip '+(v?'ok':'p');b.textContent=v?'Allowed':'Allow';b.setAttribute('aria-label',n+': '+b.textContent);b.setAttribute('aria-pressed',!!v);update()};
+all.push(b);set(on);b.onclick=()=>{const v=!b.classList.contains('ok');set(v);toast((v?'Allowed: ':'Removed: ')+n+' (demo)')};
+r.appendChild(b);body.appendChild(r)})});
+body.appendChild(el('div','pmh','Granted at install'));
+body.appendChild(el('div','pm','<div><small class="mono">INTERNET, FOREGROUND_SERVICE, FOREGROUND_SERVICE_MICROPHONE, RECEIVE_BOOT_COMPLETED, WAKE_LOCK, VIBRATE, QUERY_ALL_PACKAGES</small></div>'));
+if(keep){body.appendChild(el('div','pmh','Safety'));body.appendChild(keep)}
+update();
 })();
 </script></body></html>
