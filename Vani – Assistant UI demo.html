@@ -376,21 +376,23 @@ function saveKey(){const v=$('key').value.trim();$('ks').textContent='Testing '+
 setInterval(()=>{const d=new Date();$('clk').textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')},3e4);
 (function(){
 const pt=(r,a)=>(50+r*Math.cos(a*Math.PI/180)).toFixed(2)+','+(50+r*Math.sin(a*Math.PI/180)).toFixed(2);
-const poly=(r,n,o)=>'<polygon points="'+Array.from({length:n},(_,i)=>pt(r,o+i*360/n)).join(' ')+'"/>';
-let g='<circle cx="50" cy="50" r="49"/>'+poly(49,12,0)+poly(49,6,0)+poly(49,6,30)+poly(37,12,15)+poly(37,6,15)+poly(27,6,0);
-for(let i=0;i<12;i++)g+='<path d="M'+pt(22,i*30)+' L'+pt(49,i*30)+'"/>';
+const ring=(r,a,k,o)=>'<path d="M'+Array.from({length:120},(_,i)=>pt(r+a*Math.sin(k*i*Math.PI/60+o),i*3)).join(' L')+'Z"/>';
+let g='<circle cx="50" cy="50" r="49"/>';
+for(let i=0;i<4;i++)g+=ring(39,7,5,i*Math.PI/2);
+for(let i=0;i<3;i++)g+=ring(28,4,4,i*Math.PI*2/3);
+for(let i=0;i<12;i++)g+='<path d="M'+pt(22,i*30)+' C'+pt(31,i*30+34)+' '+pt(40,i*30-4)+' '+pt(49,i*30+30)+'"/>';
 $('orb').insertAdjacentHTML('afterbegin','<svg class="geo" viewBox="0 0 100 100" aria-hidden="true">'+g+'</svg>');
 $('orb').setAttribute('aria-label','Talk to Vani');
 const ph=$('ph'),cv=document.createElement('canvas');cv.id='bgfx';cv.setAttribute('aria-hidden','true');ph.prepend(cv);
 const x=cv.getContext('2d'),G=28;let W=0,H=0,m=null,waves=[],raf=0;
 function size(){const d=window.devicePixelRatio||1;W=ph.clientWidth;H=ph.clientHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0);req()}
 function req(){if(!raf)raf=requestAnimationFrame(draw)}
-function warp(px,py){let X=px,Y=py,h=0;if(m){const dx=m.x-px,dy=m.y-py,k=Math.max(0,1-Math.hypot(dx,dy)/110);X+=dx*k*.3;Y+=dy*k*.3;h=k}
+function warp(px,py){let X=px+Math.sin(py/62+px/150)*11,Y=py+Math.sin(px/54+py/170)*11,h=0;if(m){const dx=m.x-px,dy=m.y-py,k=Math.max(0,1-Math.hypot(dx,dy)/110);X+=dx*k*.3;Y+=dy*k*.3;h=k}
 for(const w of waves){const dx=px-w.x,dy=py-w.y,r=Math.hypot(dx,dy)||1,k=Math.max(0,1-Math.abs(r-w.r)/40)*w.a;X+=dx/r*k*10;Y+=dy/r*k*10;h=Math.max(h,k)}return [X,Y,h]}
-function seg(a,b,c){x.globalAlpha=.07+Math.max(a[2],b[2])*.55;x.strokeStyle=c;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()}
+function curve(L,c){x.strokeStyle=c;for(let k=1;k<L.length-1;k++){const a=L[k-1],p=L[k],b=L[k+1];x.globalAlpha=.07+p[2]*.55;x.beginPath();x.moveTo((a[0]+p[0])/2,(a[1]+p[1])/2);x.quadraticCurveTo(p[0],p[1],(p[0]+b[0])/2,(p[1]+b[1])/2);x.stroke()}}
 function draw(){raf=0;const c=getComputedStyle(ph).getPropertyValue('--red').trim();waves.forEach(w=>{w.r+=7;w.a*=.965});waves=waves.filter(w=>w.a>.05);x.clearRect(0,0,W,H);x.lineWidth=.7;
-const P=[];for(let j=0;j<=Math.ceil(H/G);j++){P[j]=[];for(let i=0;i<=Math.ceil(W/G);i++)P[j][i]=warp(i*G,j*G)}
-P.forEach((row,j)=>row.forEach((p,i)=>{if(row[i+1])seg(p,row[i+1],c);if(P[j+1])seg(p,P[j+1][i],c)}));if(waves.length)req()}
+const P=[];for(let j=0;j<=Math.ceil(H/G)+4;j++){P[j]=[];for(let i=0;i<=Math.ceil(W/G)+4;i++)P[j][i]=warp((i-2)*G,(j-2)*G)}
+P.forEach(row=>curve(row,c));P[0].forEach((_,i)=>curve(P.map(row=>row[i]),c));if(waves.length)req()}
 function at(e){const r=ph.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
 const off=()=>{m=null;req()};
 ph.addEventListener('pointermove',e=>{m=at(e);req()});
