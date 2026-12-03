@@ -47,7 +47,7 @@ nav button.on{color:var(--red)}nav b{font-size:20px;line-height:22px;font-weight
 @keyframes w{to{height:26px}}
 .stp{display:flex;gap:10px;align-items:flex-start}
 .dot{width:20px;height:20px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11px;background:var(--line)}
-.dot.ok{background:var(--grn);color:#000}.dot.run{background:var(--amb);color:#000}
+.dot.ok{background:none;color:var(--grn)}.dot.ok svg.i{width:20px;height:20px;stroke-width:3}.dot.run{background:var(--amb);color:#000}
 /* chat */
 #msgs{flex:1;overflow:auto;padding:0 16px;display:flex;flex-direction:column;gap:10px}
 .m{max-width:86%;padding:10px 13px;border-radius:16px;white-space:pre-wrap}
@@ -214,7 +214,7 @@ $('stat').textContent='Gemini understanding…';
 add('Gemini parsed intent');$('steps').insertAdjacentHTML('beforeend',`<pre>${c.j}</pre>`);await sl(700);mk(0);
 for(const s of c.st){const d=add(s);await sl(650);mk(d)}
 $('stat').textContent='Done · '+c.r;$('orb').classList.remove('live');$('ms').textContent=((Date.now()-t0)/1000).toFixed(1)+'s';
-$('hist').innerHTML=`<div>${ic('check')} ${c.r}</div>`+(($('hist').dataset.h)||'');$('hist').dataset.h=$('hist').innerHTML.replace(/^.*?<\/div>/,m=>m);busy=0;
+$('hist').innerHTML=`<div class="row" style="gap:6px"><span style="color:var(--grn);display:inline-flex"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span>${c.r}</span></div>`+(($('hist').dataset.h)||'');$('hist').dataset.h=$('hist').innerHTML.replace(/^.*?<\/div>/,m=>m);busy=0;
 function add(s){const e=document.createElement('div');e.className='stp';e.innerHTML='<span class="dot run"></span><span>'+s+'</span>';$('steps').appendChild(e);return e}
 function mk(e){e=e||$('steps').querySelector('.stp');const d=e.querySelector('.dot');d.className='dot ok';d.innerHTML=ic('check')}}
 /* record */
@@ -234,7 +234,7 @@ const pk=(t.match(/[a-z]+(\.[a-z0-9_]+)+/i)||['com.dev.mydebug'])[0];
 const nm=L.includes('cache')?'Clear cache & relaunch':L.includes('like')?'Like latest story':(t.split(':')[1]||'').trim()||'Custom task';
 const cfg={package:pk,action:nm,steps:[{do:'launch'},{do:'tap',target:L.includes('cache')?'Settings › Clear cache':'Story ring'},{do:L.includes('cache')?'force_stop':'tap',target:'Like'},{do:'launch'}],trigger:'voice'};
 w.innerHTML='I built this config for <b>'+pk+'</b>:';w.insertAdjacentHTML('beforeend','<pre>'+JSON.stringify(cfg,null,1)+'</pre><div class="chips" style="margin-top:8px"><button class="chip p" id="ad">'+ic('plus')+' Add to app</button><button class="chip" id="tt">'+ic('play')+' Test now</button></div>');
-w.querySelector('#ad').onclick=function(){let a=apps.find(x=>x.p==pk);if(!a){a={n:pk.split('.').pop(),p:pk,e:'📦',a:[]};apps.push(a)}a.a.push(nm);renderApps();this.innerHTML=ic('check')+' Added';toast('Added to '+pk)};w.querySelector('#tt').onclick=function(){if(busy)return toast('Vani is busy…');CMDS.push({s:'Run '+nm+' on '+pk,j:JSON.stringify({app:pk,action:nm}),st:['Launch '+pk,'Replay '+nm,'Verify result'],r:nm+' completed'});runCmd(CMDS.length-1)};}
+w.querySelector('#ad').onclick=function(){let a=apps.find(x=>x.p==pk);if(!a){a={n:pk.split('.').pop(),p:pk,e:'📦',a:[]};apps.push(a)}a.a.push(nm);renderApps();this.className='chip';this.innerHTML='<span style="color:var(--grn);display:inline-flex"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span> Added';toast('Added to '+pk)};w.querySelector('#tt').onclick=function(){if(busy)return toast('Vani is busy…');CMDS.push({s:'Run '+nm+' on '+pk,j:JSON.stringify({app:pk,action:nm}),st:['Launch '+pk,'Replay '+nm,'Verify result'],r:nm+' completed'});runCmd(CMDS.length-1)};}
 function saveKey(){const v=$('key').value.trim();$('ks').textContent='Testing '+$('mdl').value+'…';setTimeout(()=>{$('ks').textContent=v?'Connected (demo)':'Enter a key first';$('ks').style.color=v?'var(--grn)':''},700)}
 setInterval(()=>{const d=new Date();$('clk').textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')},3e4);
 </script></body></html>
