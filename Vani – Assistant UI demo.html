@@ -132,6 +132,44 @@ nav{border-top:0}
 #chat .inp .btn svg.i{width:18px;height:18px}
 #ci:placeholder-shown+.btn{opacity:.4}
 @media(prefers-reduced-motion:reduce){#msgs{scroll-behavior:auto!important}#msgs .typing i{animation:none!important}}
+/* settings, dropdown and no outlines */
+*,*:focus,*:focus-visible{outline:none!important}
+#ph{box-shadow:0 18px 50px rgba(0,0,0,.45)}
+#orb .geo circle{display:none}
+#orb i{box-shadow:none;background:var(--sf)}
+#msgs .m.a,#chat>.chips .chip,#chat .inp,#chat .inp:focus-within{box-shadow:none}
+#chat .inp:focus-within{background:color-mix(in srgb,var(--sf) 85%,var(--red))}
+button:focus-visible,input:focus-visible{filter:brightness(1.35)}
+#set .body{gap:10px}
+#set .card{background:var(--sf);border-radius:20px;padding:0;gap:0;flex:none}
+.acch{display:flex;align-items:center;gap:12px;width:100%;padding:14px;text-align:left}
+.acci{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(236,59,70,.14);color:var(--red)}
+.acch b{flex:1;font-size:15px;font-weight:600}
+.accc{display:inline-flex;color:var(--on2)}
+.acc.open .accc{transform:rotate(180deg)}
+.accb{display:none;flex-direction:column;gap:10px;padding:0 14px 16px}
+.acc.open .accb{display:flex}
+#set .accb>.row{min-height:34px}
+#set .f,#set .chip:not(.p){background:rgba(127,127,127,.13)}
+#set .f{border-radius:14px}
+#set .sw{width:48px;height:28px;border-radius:14px;background:rgba(127,127,127,.3)}
+#set .sw::after{width:22px;height:22px}
+#set .sw.on{background:var(--pr)}
+#set .sw.on::after{left:23px}
+#set input[type=range]{appearance:none;-webkit-appearance:none;height:6px;border-radius:3px;background:rgba(127,127,127,.25);margin:8px 0}
+#set input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--red)}
+#set input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--red)}
+#mdl{display:none}
+.dd{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border-radius:14px;background:rgba(127,127,127,.13);text-align:left}
+.dd span{flex:1;font-weight:600}
+.dd[aria-expanded=true] svg{transform:rotate(180deg)}
+.ddl{display:none;flex-direction:column;gap:4px;padding:6px;border-radius:16px;background:rgba(127,127,127,.09)}
+.ddl.on{display:flex}.ddl.on+.mut{display:none}
+.ddo{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;text-align:left}
+.ddo span{flex:1}.ddo small{display:block;font-size:11px;line-height:15px;color:var(--on2)}
+.ddo svg{color:var(--red);visibility:hidden}
+.ddo[aria-selected=true]{background:rgba(236,59,70,.14)}
+.ddo[aria-selected=true] svg{visibility:visible}
 </style></head><body>
 <div id="ph">
 <div id="st"><span id="clk">9:41</span><span class="row" style="gap:4px"><i data-ic="mic"></i> Vani listening</span></div>
@@ -452,5 +490,26 @@ $('ci').nextElementSibling.setAttribute('aria-label','Send');
 const b=document.createElement('button');b.id='cclr';b.className='chip';b.innerHTML=ic('trash')+' Clear';
 b.onclick=()=>{box.innerHTML='';msg('a',hello)};
 $('chat').querySelector('.bar').appendChild(b);
+})();
+(function(){
+const icons={'Gemini API key':'spark','Wake word':'wave','Silence before action':'mic','Triggers':'power','Permissions':'check'};
+document.querySelectorAll('#set .body>.card').forEach((c,n)=>{const h=c.querySelector('h3'),name=h.textContent;h.remove();
+const body=document.createElement('div');body.className='accb';while(c.firstChild)body.appendChild(c.firstChild);
+const head=document.createElement('button');head.className='acch';head.innerHTML='<span class="acci">'+ic(icons[name]||'sliders')+'</span><b>'+name+'</b><span class="accc">'+ic('chev')+'</span>';
+c.classList.add('acc');if(!n)c.classList.add('open');head.setAttribute('aria-expanded',!n);
+head.onclick=()=>head.setAttribute('aria-expanded',c.classList.toggle('open'));c.append(head,body)});
+document.querySelectorAll('#set .sw').forEach(s=>{s.setAttribute('role','switch');s.setAttribute('aria-label',s.parentElement.textContent.trim());const sync=()=>s.setAttribute('aria-checked',s.classList.contains('on'));sync();s.addEventListener('click',sync)});
+const sel=$('mdl'),dd=document.createElement('button'),list=document.createElement('div');
+dd.className='dd';dd.setAttribute('aria-haspopup','listbox');list.className='ddl';list.setAttribute('role','listbox');list.setAttribute('aria-label','Model');
+const open=v=>{list.classList.toggle('on',v);dd.setAttribute('aria-expanded',v)};
+function draw(){dd.innerHTML='<span>'+sel.value+'</span>'+ic('chev');list.querySelectorAll('.ddo').forEach(o=>o.setAttribute('aria-selected',o.dataset.v===sel.value))}
+[...sel.options].forEach(op=>{const o=document.createElement('button');o.className='ddo';o.dataset.v=op.value;o.setAttribute('role','option');o.innerHTML='<span>'+op.value+'<small>'+MH[op.value]+'</small></span>'+ic('check');
+o.onclick=()=>{sel.value=op.value;sel.dispatchEvent(new Event('change'));draw();open(false);dd.focus()};list.appendChild(o)});
+dd.onclick=()=>open(!list.classList.contains('on'));
+sel.parentElement.after(dd,list);$('mh').style.display='none';
+const sm=document.createElement('div');sm.className='mut';sm.textContent=MH[sel.value];list.after(sm);sel.addEventListener('change',()=>{sm.textContent=MH[sel.value]});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')open(false)});
+document.addEventListener('click',e=>{if(!dd.contains(e.target)&&!list.contains(e.target))open(false)});
+open(false);draw();
 })();
 </script></body></html>
