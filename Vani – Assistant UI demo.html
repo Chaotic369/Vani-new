@@ -195,6 +195,27 @@ button:focus-visible,input:focus-visible{filter:brightness(1.35)}
 .pm small{display:block;font-size:11px;line-height:15px;color:var(--on2);overflow-wrap:anywhere}
 .pm .chip{flex:none}
 #set .pm .chip.ok{background:rgba(61,220,132,.16);color:var(--grn)}
+/* apps and actions refresh */
+#aq{width:100%;margin-top:10px;padding:12px 16px;border-radius:16px;background:var(--sf)}
+#apps .card.app{padding:0;gap:0;border-radius:20px;overflow:hidden}
+#apps .app>.row:first-child{padding:14px;gap:12px}
+#apps .app .ap{width:46px;height:46px;border-radius:15px;color:hsl(var(--h) 75% 62%);background:hsl(var(--h) 70% 55% / .16)}
+#apps .app .ap svg.i{width:22px;height:22px}
+#apps .app>.row:first-child>.chip{min-width:30px;padding:5px 9px;font-weight:700;background:rgba(127,127,127,.14)}
+#apps .app>.row:first-child>span:last-child{color:var(--on2)}
+#apps .app>div:nth-child(2){padding:0 14px 14px;gap:10px!important}
+#apps .app.open>.row:first-child{background:linear-gradient(135deg,hsl(var(--h) 70% 55% / .13),transparent 70%)}
+#apps .albl{display:block;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--red);margin-top:4px}
+#apps .app .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+#apps .app .chips .chip{justify-content:flex-start;text-align:left;white-space:normal;line-height:16px;gap:9px;padding:12px;min-height:46px;border-radius:14px;background:rgba(127,127,127,.12)}
+#apps .app .chips .chip svg.i{color:hsl(var(--h) 75% 62%);width:12px;height:12px}
+#apps .app .chip:active,#apps .app .btn:active{filter:brightness(1.4)}
+#apps .app .row>.chip.sp{padding:11px 14px;border-radius:14px;background:rgba(127,127,127,.12)}
+#apps .app .row>.chip.sp+.chip{width:40px;height:40px;padding:0;border-radius:14px;background:rgba(127,127,127,.12)}
+#apps .app .f{border-radius:14px;background:rgba(127,127,127,.12)}
+#apps .app .btn{border-radius:14px}
+#apps .app .btn.g{background:rgba(127,127,127,.14)}
+#apps .app .btn.d{background:transparent;padding:6px;font-size:12px}
 </style></head><body>
 <div id="ph">
 <div id="st"><span id="clk">9:41</span><span class="row" style="gap:4px"><i data-ic="mic"></i> Vani listening</span></div>
@@ -580,5 +601,22 @@ body.appendChild(el('div','pmh','Granted at install'));
 body.appendChild(el('div','pm','<div><small class="mono">INTERNET, FOREGROUND_SERVICE, FOREGROUND_SERVICE_MICROPHONE, RECEIVE_BOOT_COMPLETED, WAKE_LOCK, VIBRATE, QUERY_ALL_PACKAGES</small></div>'));
 if(keep){body.appendChild(el('div','pmh','Safety'));body.appendChild(keep)}
 update();
+})();
+(function(){
+const bar=$('acts').querySelector('.bar'),q=document.createElement('input'),none=()=>{const e=document.createElement('div');e.className='card mut';e.id='anone';e.textContent='No app or action matches your search.';return e};
+q.id='aq';q.type='search';q.placeholder='Search apps or actions…';q.setAttribute('aria-label','Search apps or actions');bar.appendChild(q);
+const hue={'com.whatsapp':140,'com.whatsapp.w4b':165,'com.instagram.android':320,'com.dev.mydebug':40,'org.telegram.messenger':200,'com.google.android.gm':5,'com.google.android.apps.messaging':220,'com.google.android.dialer':120,'com.google.android.contacts':260};
+function filter(){const v=q.value.trim().toLowerCase();let shown=0;apps.forEach((a,i)=>{const c=$('app_'+i);if(!c)return;const ok=!v||[a.n,a.p,...a.a].some(s=>s.toLowerCase().includes(v));c.style.display=ok?'':'none';if(ok)shown++});
+if($('anone'))$('anone').remove();if(v&&!shown)$('apps').appendChild(none())}
+function dress(){apps.forEach((a,i)=>{const c=$('app_'+i);if(!c)return;c.classList.add('app');c.classList.toggle('open',OPEN.has(i));c.style.setProperty('--h',hue[a.p]===undefined?280:hue[a.p]);
+const head=c.children[0],det=c.children[1],count=head.querySelector(':scope>.chip');count.textContent=a.a.length;count.title=a.a.length+' actions';count.setAttribute('aria-label',a.a.length+' actions');
+head.setAttribute('role','button');head.tabIndex=0;head.setAttribute('aria-expanded',OPEN.has(i));head.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();togApp(i);$('app_'+i).children[0].focus()}};
+det.querySelectorAll(':scope>.mut').forEach((m,n)=>{if(!n){if(a.a.length){m.className='albl';m.textContent='Actions · tap to run'}}else{const l=document.createElement('span');l.className='albl';l.textContent='Contacts';m.before(l);m.textContent=m.textContent.replace('Contacts · s','S')}});
+det.querySelectorAll('.row>.chip.sp+.chip').forEach(b=>b.setAttribute('aria-label','Remove contact'))});filter()}
+const base=renderApps,focus=focusApp;
+renderApps=function(){base();dress()};
+focusApp=function(i){q.value='';focus(i)};
+q.addEventListener('input',filter);
+renderApps();
 })();
 </script></body></html>
