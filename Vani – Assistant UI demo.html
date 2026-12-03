@@ -99,7 +99,8 @@ pre{background:rgba(0,0,0,.35);color:#e8e8e8;border-radius:10px;padding:10px;ove
    <button class="row" style="padding:10px;text-align:left" onclick="runCmd(2)"><i data-ic="bug"></i><span class="sp">“Run Debug Login on my debug app”</span></button>
    <button class="row" style="padding:10px;text-align:left" onclick="runCmd(3)"><i data-ic="spark"></i><span class="sp">“Turn on do-not-disturb and open Spotify”</span></button>
   </div>
-  <h3>Recent</h3><div id="hist" class="card mut">No runs yet.</div>
+  <h3>More ideas</h3><div class="card" id="smp" style="padding:6px"></div>
+    <h3>Recent</h3><div id="hist" class="card mut">No runs yet.</div>
  </div>
 </section>
 <!-- ACTIONS -->
@@ -202,6 +203,16 @@ const CMDS=[
 {s:'Run Debug Login on my debug app',j:'{"app":"com.dev.mydebug","action":"Debug Login"}',st:['Launch com.dev.mydebug','Replay recorded action (6 taps)','Verify login screen gone'],r:'Debug Login completed'},
 {s:'Turn on do-not-disturb and open Spotify',j:'{"plan":["system.dnd=on","launch com.spotify.music"]}',st:['Gemini planned 2 steps','Enable Do Not Disturb','Launch com.spotify.music'],r:'Done · DND on, Spotify open'}];
 let busy=0,nx=0;
+const SAMPLES=[
+{ic:'chat',s:'Tell Mom on WhatsApp I will call her in 10 minutes',j:{app:'com.whatsapp',intent:'send_message',to:'Mom',text:'I will call you in 10 minutes'},st:['Launch com.whatsapp','Find chat Mom','Type message','Tap Send'],r:'Message sent to Mom'},
+{ic:'camera',s:'Take a screenshot and send it to Aman on WhatsApp',j:{plan:['system.screenshot','whatsapp.attach_last_image','whatsapp.send'],to:'Aman'},st:['Capture screenshot','Launch com.whatsapp','Open chat Aman','Attach latest image','Tap Send'],r:'Screenshot sent to Aman'},
+{ic:'bug',s:'Clear cache of my debug app and relaunch it',j:{app:'com.dev.mydebug',action:'Clear cache & relaunch'},st:['Open app info for com.dev.mydebug','Tap Storage, then Clear cache','Force stop','Relaunch com.dev.mydebug'],r:'Debug app cache cleared and relaunched'},
+{ic:'home',s:'Set an alarm for 6:30 tomorrow morning',j:{intent:'set_alarm',time:'06:30',repeat:'once'},st:['Launch Clock','Tap New alarm','Set time 06:30','Save alarm'],r:'Alarm set for 6:30 AM'},
+{ic:'sliders',s:'Turn on the Wi-Fi hotspot',j:{intent:'system_toggle',setting:'hotspot',value:'on'},st:['Open quick settings','Tap Hotspot','Confirm it is on'],r:'Hotspot is on'},
+{ic:'mic',s:'Read my last 3 WhatsApp messages aloud',j:{app:'com.whatsapp',intent:'read_messages',count:3,output:'speech'},st:['Launch com.whatsapp','Read the 3 newest unread messages','Speak them aloud'],r:'Read 3 messages aloud'},
+{ic:'spark',s:'Open Instagram DMs and like the latest story',j:{app:'com.instagram.android',actions:['Open DMs','Like latest story']},st:['Launch com.instagram.android','Run Open DMs','Run Like latest story'],r:'Instagram tasks done'}];
+$('smp').innerHTML=SAMPLES.map((x,i)=>`<button class="row" style="padding:10px;text-align:left;width:100%" onclick="sample(${i})">${ic(x.ic)}<span class="sp">${x.s}</span></button>`).join('');
+function sample(i){if(busy)return toast('Vani is busy…');const x=SAMPLES[i];CMDS.push({s:x.s,j:JSON.stringify(x.j),st:x.st,r:x.r});runCmd(CMDS.length-1)}
 function runText(){const t=$('hi').value.trim();if(!t)return;if(busy)return toast('Vani is busy…');$('hi').value='';const L=t.toLowerCase();let i=L.includes('delete')?1:L.includes('debug')?2:(L.includes('spotify')||L.includes('disturb'))?3:(L.includes('whatsapp')||L.includes('message'))?0:-1;if(i<0){CMDS.push({s:t,j:JSON.stringify({intent:'custom',utterance:t}),st:['Gemini planned task','Executing on device'],r:'Done · '+t});i=CMDS.length-1}runCmd(i)}
 function runAct(i,j){if(busy)return toast('Vani is busy…');const a=apps[i],n=a.a[j];CMDS.push({s:'Run '+n+' on '+a.n,j:JSON.stringify({app:a.p,action:n}),st:['Launch '+a.p,'Replay '+n,'Verify result'],r:n+' completed'});runCmd(CMDS.length-1)}
 async function trig(w){if(busy)return toast('Vani is busy…');toast('Triggered: '+w);$('orb').classList.add('live');$('stat').textContent='Awake in 120 ms · listening…';$('wv').style.visibility='visible';await sl(1100);runCmd(nx++%3,1)}
