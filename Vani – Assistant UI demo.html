@@ -157,7 +157,8 @@ nav{border-top:0}
        <option style="background:var(--sf)" value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option></select></div>
       <div class="mut" id="mh">Free tier · stable · most daily requests (about 500/day). Best default.</div></div>
   <div class="card"><h3>Wake word</h3><input class="f" value="vani"><div class="row"><span class="sp">Sensitivity</span><span class="mut">High</span></div><input type="range" style="width:100%;accent-color:var(--pr)" value="70"></div>
-  <div class="card"><h3>Triggers</h3>
+  <div class="card"><h3>Silence before action</h3><div class="row"><span class="sp">Wait after you stop speaking</span><span class="mut" id="silv">1.5 s</span></div><input type="range" aria-label="Silence before action in seconds" style="width:100%;accent-color:var(--pr)" min="0.5" max="10" step="0.1" value="1.5" oninput="setSil(this.value)"><div class="mut">Keep speaking before the time ends and the timer restarts.</div></div>
+    <div class="card"><h3>Triggers</h3>
    <div class="row"><span class="sp">Wake word “Vani”</span><button class="sw on" onclick="this.classList.toggle('on')"></button></div>
    <div class="row"><span class="sp">Volume Down ×2</span><button class="sw on" onclick="this.classList.toggle('on')"></button></div>
    <div class="row"><span class="sp">Volume Up + Down</span><button class="sw" onclick="this.classList.toggle('on')"></button></div>
@@ -309,12 +310,13 @@ $('smp').innerHTML=SAMPLES.map((x,i)=>`<button class="row" style="padding:10px;t
 function sample(i){if(busy)return toast('Vani is busy…');const x=SAMPLES[i];CMDS.push({s:x.s,j:JSON.stringify(x.j),st:x.st,r:x.r});runCmd(CMDS.length-1)}
 function runText(){const t=$('hi').value.trim();if(!t)return;if(busy)return toast('Vani is busy…');$('hi').value='';const L=t.toLowerCase();const ct=findCt(L);if(ct)return runCt(ct[0],ct[1]);const ac=findAct(L);if(ac)return runAct(ac.i,ac.j);const op=findOpen(L);if(op!==null)return runLaunch(op);let i=L.includes('delete')?1:L.includes('debug')?2:(L.includes('spotify')||L.includes('disturb'))?3:(L.includes('whatsapp')||L.includes('message'))?0:-1;if(i<0){CMDS.push({s:t,j:JSON.stringify({intent:'custom',utterance:t}),st:['Gemini planned task','Executing on device'],r:'Done · '+t});i=CMDS.length-1}runCmd(i)}
 function runAct(i,j){if(busy)return toast('Vani is busy…');const a=apps[i],n=a.a[j];CMDS.push({s:'Run '+n+' on '+a.n,j:JSON.stringify({app:a.p,action:n}),st:replaySt(a,n),r:n+' completed',local:true});runCmd(CMDS.length-1)}
-async function trig(w){if(busy)return toast('Vani is busy…');toast('Triggered: '+w);$('orb').classList.add('live');$('stat').textContent='Awake in 120 ms · listening…';$('wv').style.visibility='visible';await sl(1100);runCmd(nx++%3,1)}
+async function trig(w){if(hold){hold=Date.now();toast('Still speaking · timer restarted');return}if(busy)return toast('Vani is busy…');toast('Triggered: '+w);$('orb').classList.add('live');$('stat').textContent='Awake in 120 ms · listening…';$('wv').style.visibility='visible';await sl(1100);runCmd(nx++%3,1)}
 async function runCmd(i,k){if(busy)return;busy=1;tab('home');const c=CMDS[i],t0=Date.now();
 $('orb').classList.add('live');$('wv').style.visibility='visible';$('logc').style.display='flex';$('steps').innerHTML='';$('said').textContent='';$('ms').textContent='';
 $('stat').textContent='Listening…';
 for(let n=1;n<=c.s.length;n+=2){$('said').textContent='“'+c.s.slice(0,n)+'”';await sl(18)}
 $('said').textContent='“'+c.s+'”';$('wv').style.visibility='hidden';
+if(k){$('wv').style.visibility='visible';await waitSilence();$('wv').style.visibility='hidden'}
 $('stat').textContent=c.local?'Matched saved config…':'Gemini understanding…';
 add(c.local?'Matched saved config · no AI used':'Gemini parsed intent');$('steps').insertAdjacentHTML('beforeend',`<pre>${c.j}</pre>`);await sl(c.local?150:700);mk(0);
 for(const s of c.st){const d=add(s);await sl(c.local?250:650);mk(d)}
@@ -360,6 +362,9 @@ const nm=L.includes('cache')?'Clear cache & relaunch':L.includes('like')?'Like l
 const cfg={package:pk,action:nm,steps:[{do:'launch'},{do:'tap',target:L.includes('cache')?'Settings › Clear cache':'Story ring'},{do:L.includes('cache')?'force_stop':'tap',target:'Like'},{do:'launch'}],trigger:'voice'};
 w.innerHTML='I built this config for <b>'+pk+'</b>:';w.insertAdjacentHTML('beforeend','<pre>'+JSON.stringify(cfg,null,1)+'</pre><div class="chips" style="margin-top:8px"><button class="chip p" id="ad">'+ic('plus')+' Add to app</button><button class="chip" id="tt">'+ic('play')+' Test now</button></div>');
 w.querySelector('#ad').onclick=function(){let a=apps.find(x=>x.p==pk);if(!a){a={n:pk.split('.').pop(),p:pk,e:'📦',a:[]};apps.push(a)}a.a.push(nm);renderApps();this.className='chip';this.innerHTML='<span style="color:var(--grn);display:inline-flex"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span> Added';toast('Added to '+pk)};w.querySelector('#tt').onclick=function(){if(busy)return toast('Vani is busy…');CMDS.push({s:'Run '+nm+' on '+pk,j:JSON.stringify({app:pk,action:nm}),st:['Launch '+pk,'Replay '+nm,'Verify result'],r:nm+' completed'});runCmd(CMDS.length-1)};}
+let silMs=1500,hold=0;
+function setSil(v){silMs=Number(v)*1000;$('silv').textContent=Number(v).toFixed(1)+' s'}
+async function waitSilence(){hold=Date.now();let left=silMs;while(left>0){$('stat').textContent='Waiting '+(left/1000).toFixed(1)+'s of silence · tap mic to keep speaking';await sl(100);left=silMs-(Date.now()-hold)}hold=0}
 function saveKey(){const v=$('key').value.trim();$('ks').textContent='Testing '+$('mdl').value+'…';setTimeout(()=>{$('ks').textContent=v?'Connected (demo)':'Enter a key first';$('ks').style.color=v?'var(--grn)':''},700)}
 setInterval(()=>{const d=new Date();$('clk').textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')},3e4);
 </script></body></html>
