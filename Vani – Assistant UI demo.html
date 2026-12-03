@@ -79,6 +79,9 @@ pre{background:rgba(0,0,0,.35);color:#e8e8e8;border-radius:10px;padding:10px;ove
 #plist{flex:1;overflow:auto;display:flex;flex-direction:column;gap:4px}
 .pi{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;text-align:left;width:100%}
 .pi:active{background:var(--card)}
+.chip,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.chip.sp{justify-content:flex-start}
+.btn.d{background:var(--card);color:var(--red);width:100%}
 #mock>.cell{display:none}
 #pad{position:absolute;inset:46px 0 54px;overflow:auto;display:flex;flex-direction:column}
 .mr{flex:none;display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.07);color:#dfe}
@@ -122,7 +125,7 @@ pre{background:rgba(0,0,0,.35);color:#e8e8e8;border-radius:10px;padding:10px;ove
 <section class="scr" id="acts">
  <div class="bar"><h1>Apps & Actions</h1><p>Tap an action to run it, or record a new one</p></div>
  <div class="body" id="apps"></div>
- <div style="padding:8px 16px" class="row"><input class="f sp" id="pkg" placeholder="Package name, e.g. com.company.app" onkeydown="if(event.key=='Enter')addApp()"><button class="btn" onclick="openPick()"><i data-ic="plus"></i> Add</button></div>
+ <div style="padding:8px 16px"><button class="btn" style="width:100%" onclick="openPick()"><i data-ic="plus"></i> Add app</button></div>
 </section>
 <!-- CHAT -->
 <section class="scr" id="chat">
@@ -175,7 +178,7 @@ pre{background:rgba(0,0,0,.35);color:#e8e8e8;border-radius:10px;padding:10px;ove
   <div class="row" style="padding:12px 16px"><button class="btn g sp" onclick="closeRec()">Cancel</button><button class="btn sp" onclick="stopRec()"><i data-ic="stop"></i> Stop & name</button></div>
 </div>
 <div id="mod"><div class="card"><h3>Name this action</h3><div class="mut" id="mi">0 steps captured</div><div id="rv" style="max-height:34vh;overflow:auto;display:flex;flex-direction:column;gap:6px"></div><input class="f" id="an" placeholder="e.g. Open Rahul chat"><div class="row"><button class="btn g sp" onclick="$('mod').classList.remove('on')">Discard</button><button class="btn sp" onclick="saveRec()">Save action</button></div></div></div>
-<div id="pick"><div class="sh"><div class="row"><h3 class="sp">Installed apps</h3><button class="chip" onclick="closePick()">Close</button></div><input class="f" id="psq" placeholder="Search name or package…" oninput="renderPick()"><div id="plist"></div><div class="mut">Not listed? Close this and type the package name manually.</div></div></div>
+<div id="pick"><div class="sh"><div class="row"><h3 class="sp">Installed apps</h3><button class="chip" onclick="closePick()">Close</button></div><input class="f" id="psq" placeholder="Search name or package…" oninput="renderPick()"><div id="plist"></div><div class="row"><input class="f sp" id="pkg" style="min-width:0" placeholder="Not listed? Type a package name" onkeydown="if(event.key=='Enter')addApp()"><button class="btn" onclick="addApp()"><i data-ic="plus"></i> Add</button></div></div></div>
 <div id="toast"></div>
 </div>
 <script>
@@ -205,6 +208,10 @@ IC.x='<path d="M6 6l12 12M18 6 6 18"/>';
 IC.chev='<path d="M6 9l6 6 6-6"/>';
 IC.back='<path d="M15 5l-7 7 7 7"/>';
 const OPEN=new Set();
+let DELP=-1,DELT=null;
+function delApp(i){if(DELP!==i){DELP=i;clearTimeout(DELT);DELT=setTimeout(()=>{DELP=-1;renderApps()},3000);OPEN.add(i);renderApps();return toast('Tap Remove again to confirm')}
+clearTimeout(DELT);DELP=-1;const a=apps[i];apps.splice(i,1);delete CT[a.p];Object.keys(STEPS).forEach(k=>{if(k.startsWith(a.p+'|'))delete STEPS[k]});
+const o=[...OPEN].filter(k=>k!==i).map(k=>k>i?k-1:k);OPEN.clear();o.forEach(k=>OPEN.add(k));renderApps();toast('Removed '+a.n)}
 function togApp(i){OPEN.has(i)?OPEN.delete(i):OPEN.add(i);renderApps()}
 IC.mail='<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>';
 const AI={'com.whatsapp':'chat','com.whatsapp.w4b':'chat','com.instagram.android':'camera','com.dev.mydebug':'bug','org.telegram.messenger':'send','com.google.android.gm':'mail','com.google.android.apps.messaging':'chat'};
@@ -239,7 +246,7 @@ function findCt(L){for(let i=0;i<apps.length;i++){const l=CT[apps[i].p]||[];for(
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.scr').forEach(x=>x.classList.remove('on'));b.classList.add('on');$(b.dataset.t).classList.add('on')});
 function tab(t){document.querySelector(`nav [data-t=${t}]`).click()}
-function renderApps(){$('apps').innerHTML=apps.map((x,i)=>`<div class="card" id="app_${i}"><div class="row" style="cursor:pointer" onclick="togApp(${i})"><div class="ap">${ic(AI[x.p]||'box')}</div><div class="sp"><h3>${x.n}</h3><div class="mono mut">${x.p}</div></div><span class="chip">${x.a.length} actions</span><span style="display:inline-flex;transform:rotate(${OPEN.has(i)?180:0}deg)">${ic('chev')}</span></div><div style="display:${OPEN.has(i)?'flex':'none'};flex-direction:column;gap:8px"><div class="mut">${x.a.length?'Tap an action to run it':'No actions yet — record one or ask AI'}</div><div class="chips">${x.a.map((a,j)=>`<button class="chip" onclick="runAct(${i},${j})">${ic('play')} ${a}</button>`).join('')}</div>${cth(x,i)}<div class="row"><button class="btn g sp" onclick="openRec(${i})">${ic('rec')} Record</button><button class="btn sp" onclick="aiFor('${x.p}')">${ic('spark')} Ask AI</button></div></div></div>`).join('')}
+function renderApps(){$('apps').innerHTML=(apps.length?'':'<div class="card mut">No apps yet. Tap Add app below.</div>')+apps.map((x,i)=>`<div class="card" id="app_${i}"><div class="row" style="cursor:pointer" onclick="togApp(${i})"><div class="ap">${ic(AI[x.p]||'box')}</div><div class="sp"><h3>${x.n}</h3><div class="mono mut">${x.p}</div></div><span class="chip">${x.a.length} actions</span><span style="display:inline-flex;transform:rotate(${OPEN.has(i)?180:0}deg)">${ic('chev')}</span></div><div style="display:${OPEN.has(i)?'flex':'none'};flex-direction:column;gap:8px"><div class="mut">${x.a.length?'Tap an action to run it':'No actions yet — record one or ask AI'}</div><div class="chips">${x.a.map((a,j)=>`<button class="chip" onclick="runAct(${i},${j})">${ic('play')} ${a}</button>`).join('')}</div>${cth(x,i)}<div class="row"><button class="btn g sp" onclick="openRec(${i})">${ic('rec')} Record</button><button class="btn sp" onclick="aiFor('${x.p}')">${ic('spark')} Ask AI</button></div><button class="btn d" onclick="delApp(${i})">${ic('trash')} ${DELP===i?'Tap again to remove':'Remove app'}</button></div></div>`).join('')}
 function aiFor(p){tab('chat');$('ci').value='Add an action to '+p+': ';$('ci').focus()}
 renderApps();
 const INST=[
