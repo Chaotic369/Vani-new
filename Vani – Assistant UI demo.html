@@ -79,6 +79,13 @@ pre{background:rgba(0,0,0,.35);color:#e8e8e8;border-radius:10px;padding:10px;ove
 #plist{flex:1;overflow:auto;display:flex;flex-direction:column;gap:4px}
 .pi{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;text-align:left;width:100%}
 .pi:active{background:var(--card)}
+.chip{border:0}
+nav{border-top:0}
+.ap{background:none}
+.mr{border-bottom:0}
+#mock{border:0}
+.tap{border:0}
+*:focus,*:focus-visible{outline:none}
 .chip,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .chip.sp{justify-content:flex-start}
 .btn.d{background:var(--card);color:var(--red);width:100%}
@@ -280,7 +287,7 @@ const INST=[
 function openPick(){$('psq').value='';renderPick();$('pick').classList.add('on')}
 function closePick(){$('pick').classList.remove('on')}
 function renderPick(){const q=$('psq').value.trim().toLowerCase();$('plist').innerHTML=INST.filter(x=>!q||x.n.toLowerCase().includes(q)||x.p.includes(q)).map(x=>{const d=apps.some(a=>a.p==x.p);return '<button class="pi" onclick="pickApp(\''+x.p+'\')"><span class="ap">'+ic(x.i)+'</span><span class="sp"><b style="font-weight:600">'+x.n+'</b><br><span class="mono mut">'+x.p+'</span></span>'+(d?'<span class="chip">Added</span>':'<span class="chip p">Add</span>')+'</button>'}).join('')||'<div class="mut">No match found.</div>'}
-function focusApp(i){closePick();tab('acts');OPEN.add(i);renderApps();const e=$('app_'+i);if(!e)return;e.scrollIntoView({block:'center'});e.style.outline='2px solid var(--red)';setTimeout(()=>{e.style.outline=''},2200)}
+function focusApp(i){closePick();tab('acts');OPEN.add(i);renderApps();const e=$('app_'+i);if(!e)return;e.scrollIntoView({block:'center'});e.style.background='rgba(236,59,70,.18)';setTimeout(()=>{e.style.background=''},2200)}
 function pickApp(p){const ex=apps.findIndex(a=>a.p==p);if(ex>=0){toast('Already added');return focusApp(ex)}const x=INST.find(y=>y.p==p);apps.push({n:x.n,p:x.p,e:'',a:(typeof EX!=='undefined'&&EX[p])?[...EX[p]]:['Open app','Go back','Scroll down','Take screenshot']});renderApps();focusApp(apps.length-1);toast('Added '+x.n+' · tap an action to run it')}
 function addApp(){const p=$('pkg').value.trim();if(!p)return toast('Enter a package name');if(apps.some(x=>x.p==p))return toast('Already added');$('pkg').value='';apps.push({n:p.split('.').pop(),p,e:'📦',a:['Open app','Go back','Scroll down','Take screenshot']});renderApps();focusApp(apps.length-1);toast('Added '+p+' · tap an action to run it')}
 /* workflow */
